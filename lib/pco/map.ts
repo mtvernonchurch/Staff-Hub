@@ -134,6 +134,20 @@ export function mapEventInstances(
   return sorted(events);
 }
 
+/** Room names from Planning Center Calendar resources, A to Z. Equipment is left out. */
+export function mapRoomNames(docs: PcoDocument[]): string[] {
+  const names = new Set<string>();
+  for (const doc of docs) {
+    for (const row of doc.data ?? []) {
+      if (row.type && row.type !== "Resource") continue;
+      if (attr(row, "kind").toLowerCase() !== "room") continue;
+      const name = attr(row, "name").replace(/\s+/g, " ").trim();
+      if (name) names.add(name);
+    }
+  }
+  return [...names].sort((a, b) => a.localeCompare(b));
+}
+
 /** Approved bookings of rooms. Equipment (`kind` Resource) is not a room reservation. */
 export function mapRoomBookings(docs: PcoDocument[], start: Date, end: Date): UpcomingEvent[] {
   const included = indexIncluded(docs);

@@ -1,12 +1,22 @@
 import type { GraphicsRequest, TimeAway, WorkStatus } from "@/lib/data/types";
 import { addUtcDays, parseSheetDate, sameDay } from "@/lib/domain/dates";
 import { namesMatch } from "@/lib/domain/people";
+import type { RoutedNeed } from "@/lib/domain/permissions";
 
 /** The Hub Settings row that names who new graphics requests are assigned to. */
 export const GRAPHICS_OWNER_SETTING = "Graphics Owner";
 
 /** The Hub Settings row that names who office supply orders go to (the office assistant). */
 export const SUPPLIES_OWNER_SETTING = "Office Supplies Owner";
+
+/** The Hub Settings row that names who calendar requests go to (whoever keeps the Planning Center calendar). */
+export const CALENDAR_OWNER_SETTING = "Calendar Owner";
+
+/** The Hub Settings row for each kind of request that goes straight to one person. */
+export const ROUTED_OWNER_SETTING: Record<RoutedNeed, string> = {
+  "Office supplies": SUPPLIES_OWNER_SETTING,
+  Calendar: CALENDAR_OWNER_SETTING,
+};
 
 export const GRAPHICS_NEEDS = ["Graphic", "Social post", "Video/reel", "Slide", "Print"] as const;
 export const GRAPHICS_PLATFORMS = ["Facebook", "Instagram", "TikTok", "YouTube", "Website", "Slides", "Print"] as const;

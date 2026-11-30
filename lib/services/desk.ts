@@ -7,6 +7,7 @@ import {
   GRAPHICS_OWNER_SETTING,
   GRAPHICS_PLATFORMS,
   GRAPHICS_STATUSES,
+  CALENDAR_OWNER_SETTING,
   SUPPLIES_OWNER_SETTING,
   WORK_PLACES,
   splitList,
@@ -68,16 +69,32 @@ export async function setGraphicsOwner(deps: Deps, name: string): Promise<void> 
   await deps.store.setSetting(GRAPHICS_OWNER_SETTING, owner);
 }
 
-export async function supplyOwner(deps: Pick<Deps, "store">): Promise<string> {
+async function ownerSetting(deps: Pick<Deps, "store">, key: string): Promise<string> {
   const settings = await deps.store.listSettings();
-  return settings.find((row) => row.key === SUPPLIES_OWNER_SETTING)?.value.trim() ?? "";
+  return settings.find((row) => row.key === key)?.value.trim() ?? "";
+}
+
+async function setOwnerSetting(deps: Deps, key: string, name: string, what: string): Promise<void> {
+  assertActive(deps.actor);
+  if (!isAdmin(deps.actor)) throw new HubError(`Only an admin can choose who receives ${what}.`);
+  const owner = await activeOwner(deps, name);
+  await deps.store.setSetting(key, owner);
+}
+
+export async function supplyOwner(deps: Pick<Deps, "store">): Promise<string> {
+  return ownerSetting(deps, SUPPLIES_OWNER_SETTING);
 }
 
 export async function setSupplyOwner(deps: Deps, name: string): Promise<void> {
-  assertActive(deps.actor);
-  if (!isAdmin(deps.actor)) throw new HubError("Only an admin can choose who receives office supply orders.");
-  const owner = await activeOwner(deps, name);
-  await deps.store.setSetting(SUPPLIES_OWNER_SETTING, owner);
+  await setOwnerSetting(deps, SUPPLIES_OWNER_SETTING, name, "office supply orders");
+}
+
+export async function calendarOwner(deps: Pick<Deps, "store">): Promise<string> {
+  return ownerSetting(deps, CALENDAR_OWNER_SETTING);
+}
+
+export async function setCalendarOwner(deps: Deps, name: string): Promise<void> {
+  await setOwnerSetting(deps, CALENDAR_OWNER_SETTING, name, "calendar requests");
 }
 
 export async function createGraphicsRequest(

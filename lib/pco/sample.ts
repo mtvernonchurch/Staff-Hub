@@ -26,6 +26,11 @@ export function sampleUpcomingEvents(today: Date): UpcomingEvent[] {
   });
 }
 
+/** Rooms for the preview, matching the sample events. */
+export function sampleRooms(): string[] {
+  return ["Choir room", "Fellowship Hall", "Kids hallway", "Office", "Worship room"];
+}
+
 export function sampleAttendance(today: Date): RecentAttendance {
   const coming = comingSunday(today);
   const worship = [180, 190, 176, 188, 200, 210];

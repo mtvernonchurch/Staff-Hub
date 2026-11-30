@@ -1,7 +1,7 @@
 import type { HubData, QuickLink } from "@/lib/data/types";
 import { mostRecentSunday } from "@/lib/domain/attendance";
 import { upcomingSunday } from "@/lib/domain/calendar";
-import { addUtcDays, chicagoToday, formatUsDate, upcomingMonday } from "@/lib/domain/dates";
+import { addUtcDays, chicagoToday, formatFriendly, formatUsDate, upcomingMonday } from "@/lib/domain/dates";
 
 function buildAttendance(today: Date): HubData["attendance"] {
   const areas = ["Adults/Worship", "MV Kids", "Students", "Volunteers", "First-time guests"] as const;
@@ -307,6 +307,7 @@ export function createSeed(now = new Date()): HubData {
     settings: [
       { key: "Graphics Owner", value: "Avery Quinn" },
       { key: "Office Supplies Owner", value: "Frankie Hale" },
+      { key: "Calendar Owner", value: "Harper Diaz" },
     ],
     graphicsRequests: [
       {
@@ -469,6 +470,25 @@ export function createSeed(now = new Date()): HubData {
         assignedTo: "Harper Diaz",
         draftLink: "https://docs.google.com/document/d/sample-email",
         created: lastLabel,
+      },
+      {
+        id: "req_calendar",
+        title: "Kids Christmas party",
+        requestedBy: "Casey Brooks",
+        neededBy: formatUsDate(addUtcDays(today, 12)),
+        details: [
+          "Type: Room reservation",
+          `When: ${formatFriendly(formatUsDate(addUtcDays(today, 12)))}, 5:00 PM to 7:00 PM`,
+          "Rooms: Fellowship Hall, Kids hallway",
+          "Setup: 8 tables, 60 chairs, the screen",
+          "Notes: Setup starts at 4:00.",
+        ].join("\n"),
+        needed: "Calendar",
+        link: "",
+        status: "New",
+        assignedTo: "Harper Diaz",
+        draftLink: "",
+        created: formatUsDate(today),
       },
     ],
     documents: [

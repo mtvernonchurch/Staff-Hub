@@ -26,12 +26,16 @@ import {
   canEditMinistryUpdate,
   canManageRecords,
   isRequestStatus,
-  isSupplyOrder,
+  routedNeed,
+  CALENDAR_NEED,
+  SUPPLY_NEED,
+  type RoutedNeed,
 } from "@/lib/domain/permissions";
 import { HubError } from "@/lib/hub-error";
 import { announce, type Notify } from "@/lib/notify";
 import { waitingOnRequest } from "@/lib/domain/request-desk";
-import { SUPPLIES_OWNER_SETTING } from "@/lib/domain/desk";
+import { ROUTED_OWNER_SETTING } from "@/lib/domain/desk";
+import { calendarRequestDraft, type CalendarRequestInput } from "@/lib/domain/calendar-request";
 
 export type Deps = {
   store: HubStore;
@@ -527,18 +531,39 @@ export const REQUEST_CHANNELS = [
   "Social post",
   "Website",
   "Sunday announcement",
-  "Office supplies",
+  SUPPLY_NEED,
 ] as const;
 
-const SUPPLY = "Office supplies";
-
-/** Who office supply orders go to, from Hub Settings. Blank, or someone no longer on staff, means every admin. */
-async function supplyOwnerName(store: HubStore): Promise<string> {
+/** Who a routed request goes to, from Hub Settings. Blank, or someone no longer on staff, means every admin. */
+async function routedOwnerName(store: HubStore, need: RoutedNeed): Promise<string> {
   const settings = await store.listSettings();
-  const name = settings.find((row) => row.key === SUPPLIES_OWNER_SETTING)?.value.trim() ?? "";
+  const name = settings.find((row) => row.key === ROUTED_OWNER_SETTING[need])?.value.trim() ?? "";
   if (!name) return "";
   const staff = await store.listStaff();
   return staff.find((person) => person.active && namesMatch(person.name, name))?.name ?? "";
+}
+
+async function saveNewRequest(
+  deps: Deps,
+  input: { title: string; details: string; neededBy: string; link: string; needed: string; assignedTo: string },
+): Promise<DeskRequest> {
+  const row: DeskRequest = {
+    id: newId("req"),
+    title: input.title,
+    requestedBy: deps.actor.name,
+    neededBy: toSheetDate(input.neededBy),
+    details: input.details,
+    needed: input.needed,
+    link: input.link,
+    status: "New",
+    assignedTo: input.assignedTo,
+    draftLink: "",
+    created: day(deps),
+    updated: day(deps),
+  };
+  await deps.store.createRequest(row);
+  await announce(deps, { type: "request.created", request: row });
+  return row;
 }
 
 export async function createRequest(
@@ -549,32 +574,38 @@ export async function createRequest(
   const title = input.title.trim();
   if (!title) throw new HubError("What is this request about?");
   if (title.length > 200) throw new HubError("Keep the title under 200 characters.");
-  const supplies = input.channels.includes(SUPPLY);
+  const supplies = input.channels.includes(SUPPLY_NEED);
   const details = input.details.trim();
   if (!details) {
     throw new HubError(supplies ? "List what you need and how many." : "Add the details: date, place, audience, and the exact wording.");
   }
   if (details.length > 2000) throw new HubError("Keep the details under 2,000 characters.");
   // A supply order is its own kind of request, never mixed with comms needs.
-  const channels = supplies ? [SUPPLY] : REQUEST_CHANNELS.filter((channel) => channel !== SUPPLY && input.channels.includes(channel));
+  // Calendar requests come only through createCalendarRequest, which checks the date, time and rooms.
+  const channels = supplies ? [SUPPLY_NEED] : REQUEST_CHANNELS.filter((channel) => channel !== SUPPLY_NEED && input.channels.includes(channel));
   if (channels.length === 0) throw new HubError("Choose at least one thing you need.");
-  const row: DeskRequest = {
-    id: newId("req"),
+  return saveNewRequest(deps, {
     title,
-    requestedBy: deps.actor.name,
-    neededBy: toSheetDate(input.neededBy),
     details,
-    needed: channels.join(", "),
+    neededBy: input.neededBy,
     link: optionalHttps(input.link, "The link"),
-    status: "New",
-    assignedTo: supplies ? await supplyOwnerName(deps.store) : "",
-    draftLink: "",
-    created: day(deps),
-    updated: day(deps),
-  };
-  await deps.store.createRequest(row);
-  await announce(deps, { type: "request.created", request: row });
-  return row;
+    needed: channels.join(", "),
+    assignedTo: supplies ? await routedOwnerName(deps.store, SUPPLY_NEED) : "",
+  });
+}
+
+/** A new event, a room reservation, or a change, for whoever keeps the Planning Center calendar. */
+export async function createCalendarRequest(deps: Deps, input: CalendarRequestInput) {
+  assertActive(deps.actor);
+  const draft = calendarRequestDraft(input, deps.today ?? chicagoToday());
+  return saveNewRequest(deps, {
+    title: draft.title,
+    details: draft.details,
+    neededBy: draft.neededBy,
+    link: "",
+    needed: CALENDAR_NEED,
+    assignedTo: await routedOwnerName(deps.store, CALENDAR_NEED),
+  });
 }
 
 export async function updateRequest(
@@ -602,7 +633,7 @@ export async function updateRequest(
   }
   const draft = next.draftLink ?? existing.draftLink;
   const status = next.status ?? existing.status;
-  if (status === "Ready for review" && !isSupplyOrder(existing) && !safeHttps(draft)) {
+  if (status === "Ready for review" && !routedNeed(existing) && !safeHttps(draft)) {
     throw new HubError("Add an https draft link before asking for review.");
   }
   if (Object.keys(next).length > 0) next.updated = day(deps);

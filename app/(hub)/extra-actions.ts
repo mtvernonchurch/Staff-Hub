@@ -7,11 +7,12 @@ import { safeReturnTo, withQuery } from "@/lib/domain/links";
 import { HubError } from "@/lib/hub-error";
 import { acknowledgeStaffPin, createStaffPin, deleteStaffPin, updateStaffPin } from "@/lib/services/pins";
 import { ATTENDANCE_AREAS, ATTENDANCE_SERVICES } from "@/lib/domain/attendance";
-import { saveAttendanceGrid } from "@/lib/services/hub";
+import { createCalendarRequest, saveAttendanceGrid } from "@/lib/services/hub";
 import {
   createGraphicsRequest,
   createTimeAway,
   decideTimeAway,
+  setCalendarOwner,
   setGraphicsOwner,
   setSupplyOwner,
   setWorkStatus,
@@ -98,6 +99,38 @@ export async function setSupplyOwnerAction(formData: FormData) {
   await run(returnTo, "Office supply orders will go to that person.", async () => {
     const { staff, store } = await requireStaff();
     await setSupplyOwner({ store, actor: staff }, field(formData, "owner"));
+  });
+}
+
+export async function setCalendarOwnerAction(formData: FormData) {
+  const returnTo = safeReturnTo(formData.get("returnTo"), "/requests");
+  await run(returnTo, "Calendar requests will go to that person.", async () => {
+    const { staff, store } = await requireStaff();
+    await setCalendarOwner({ store, actor: staff }, field(formData, "owner"));
+  });
+}
+
+export async function createCalendarRequestAction(formData: FormData) {
+  const returnTo = safeReturnTo(formData.get("returnTo"), "/requests");
+  await run(returnTo, "Calendar request sent.", async () => {
+    const { staff, store } = await requireStaff();
+    await createCalendarRequest(
+      { store, actor: staff },
+      {
+        type: field(formData, "type"),
+        title: field(formData, "title"),
+        date: field(formData, "date"),
+        allDay: field(formData, "allDay") === "yes",
+        start: field(formData, "start"),
+        end: field(formData, "end"),
+        rooms: fields(formData, "rooms"),
+        otherRoom: field(formData, "otherRoom"),
+        repeats: field(formData, "repeats"),
+        publicCalendar: field(formData, "publicCalendar"),
+        setup: field(formData, "setup"),
+        notes: field(formData, "notes"),
+      },
+    );
   });
 }
 

@@ -45,24 +45,46 @@ export function isRequestStatus(value: string): value is RequestStatus {
   return (REQUEST_STATUSES as readonly string[]).includes(value);
 }
 
+/** Kinds of request that go straight to one person named in Hub Settings, with a short status path. */
+export const SUPPLY_NEED = "Office supplies";
+export const CALENDAR_NEED = "Calendar";
+export const ROUTED_NEEDS = [SUPPLY_NEED, CALENDAR_NEED] as const;
+export type RoutedNeed = (typeof ROUTED_NEEDS)[number];
+
+/** Which routed kind a request is, from its "what's needed" cell, or null for a comms request. */
+export function routedNeed(request: Partial<Pick<DeskRequest, "needed">>): RoutedNeed | null {
+  const needed = (request.needed ?? "").trim();
+  return ROUTED_NEEDS.find((need) => need === needed) ?? null;
+}
+
 /** An office supply order: the hub keeps these on the Requests tab with "Office supplies" as what's needed. */
 export function isSupplyOrder(request: Partial<Pick<DeskRequest, "needed">>): boolean {
-  return (request.needed ?? "").trim() === "Office supplies";
+  return routedNeed(request) === SUPPLY_NEED;
+}
+
+/** A calendar request: a new event, a room reservation, or a change, for the Planning Center calendar. */
+export function isCalendarRequest(request: Partial<Pick<DeskRequest, "needed">>): boolean {
+  return routedNeed(request) === CALENDAR_NEED;
 }
 
 /**
- * Supply orders are simple: whoever has the order (or an admin) marks it
- * Ordered, then Done when it arrives. The person who asked can withdraw it
- * until it's ordered.
+ * Routed requests are simple. Whoever has it (or an admin) moves it along:
+ * a supply order goes Ordered, then Done when it arrives; a calendar request
+ * goes Done once it is on the Planning Center calendar. Either can be
+ * Declined. The person who asked can withdraw it while it is still New.
  */
-function supplyStatuses(actor: StaffMember, request: Pick<DeskRequest, "requestedBy" | "status"> & Partial<Pick<DeskRequest, "assignedTo">>): RequestStatus[] {
+function routedStatuses(
+  actor: StaffMember,
+  request: Pick<DeskRequest, "requestedBy" | "status"> & Partial<Pick<DeskRequest, "assignedTo">>,
+  need: RoutedNeed,
+): RequestStatus[] {
   const handler = isAdmin(actor) || (Boolean(request.assignedTo) && namesMatch(actor.name, request.assignedTo ?? ""));
   const next = new Set<RequestStatus>();
   if (handler && request.status === "New") {
-    next.add("Ordered");
+    next.add(need === SUPPLY_NEED ? "Ordered" : "Done");
     next.add("Declined");
   }
-  if (handler && request.status === "Ordered") next.add("Done");
+  if (handler && need === SUPPLY_NEED && request.status === "Ordered") next.add("Done");
   if (namesMatch(actor.name, request.requestedBy) && request.status === "New") next.add("Withdrawn");
   return [...next];
 }
@@ -71,7 +93,8 @@ export function allowedRequestStatuses(
   actor: StaffMember,
   request: Pick<DeskRequest, "requestedBy" | "status"> & Partial<Pick<DeskRequest, "needed" | "assignedTo">>,
 ): RequestStatus[] {
-  if (isSupplyOrder(request)) return supplyStatuses(actor, request);
+  const need = routedNeed(request);
+  if (need) return routedStatuses(actor, request, need);
   const mine = namesMatch(actor.name, request.requestedBy);
   const admin = isAdmin(actor);
   const next = new Set<RequestStatus>();
