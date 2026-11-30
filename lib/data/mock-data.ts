@@ -308,6 +308,7 @@ export function createSeed(now = new Date()): HubData {
       { key: "Graphics Owner", value: "Avery Quinn" },
       { key: "Office Supplies Owner", value: "Frankie Hale" },
       { key: "Calendar Owner", value: "Harper Diaz" },
+      { key: "Maintenance Owner", value: "Avery Quinn" },
     ],
     graphicsRequests: [
       {
@@ -487,6 +488,19 @@ export function createSeed(now = new Date()): HubData {
         link: "",
         status: "New",
         assignedTo: "Harper Diaz",
+        draftLink: "",
+        created: formatUsDate(today),
+      },
+      {
+        id: "req_maintenance",
+        title: "Hallway light is out",
+        requestedBy: "Dana Ruiz",
+        neededBy: formatUsDate(addUtcDays(today, 7)),
+        details: ["Where: Kids hallway", "How soon: This week", "What's wrong: The light by the check-in desk won't turn on."].join("\n"),
+        needed: "Maintenance",
+        link: "",
+        status: "New",
+        assignedTo: "Avery Quinn",
         draftLink: "",
         created: formatUsDate(today),
       },

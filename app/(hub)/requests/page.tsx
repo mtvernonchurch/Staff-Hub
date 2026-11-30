@@ -1,12 +1,14 @@
 import Link from "next/link";
-import { CalendarOff, CalendarPlus, Inbox, Megaphone, Package, Palette, Settings } from "lucide-react";
+import { CalendarOff, CalendarPlus, Inbox, Megaphone, Package, Palette, Settings, Wrench } from "lucide-react";
 import { createRequestAction } from "@/app/(hub)/actions";
 import {
   createCalendarRequestAction,
   createGraphicsRequestAction,
+  createMaintenanceRequestAction,
   createTimeAwayAction,
   setCalendarOwnerAction,
   setGraphicsOwnerAction,
+  setMaintenanceOwnerAction,
   setSupplyOwnerAction,
 } from "@/app/(hub)/extra-actions";
 import { Heading } from "@/components/heading";
@@ -22,18 +24,20 @@ import { AWAY_KINDS, GRAPHICS_NEEDS, GRAPHICS_PLATFORMS } from "@/lib/domain/des
 import { namesMatch } from "@/lib/domain/people";
 import { GENERAL_REQUEST_CHANNELS, KIND_LABEL, deskRows, type DeskRow } from "@/lib/domain/request-desk";
 import { requireStaff } from "@/lib/session";
-import { calendarOwner, graphicsOwner, supplyOwner } from "@/lib/services/desk";
+import { calendarOwner, graphicsOwner, maintenanceOwner, supplyOwner } from "@/lib/services/desk";
+import { MAINTENANCE_URGENCY } from "@/lib/domain/maintenance-request";
 import { CALENDAR_REPEATS, CALENDAR_REQUEST_TYPES, PUBLIC_CALENDAR_CHOICES } from "@/lib/domain/calendar-request";
 import { loadRooms, type LoadResult } from "@/lib/pco/load";
 
 export const metadata = { title: "Requests" };
 
-type FormKind = "graphics" | "general" | "calendar" | "supplies" | "away";
+type FormKind = "graphics" | "general" | "calendar" | "maintenance" | "supplies" | "away";
 
 const CHOICES: { kind: FormKind; label: string; hint: string; icon: typeof Palette }[] = [
   { kind: "graphics", label: "Graphics or social post", hint: "Graphic, slide, video, print, Facebook or Instagram", icon: Palette },
   { kind: "general", label: "Email, text, website, or Sunday", hint: "The Weekly, a text blast, a web update, an announcement", icon: Megaphone },
   { kind: "calendar", label: "Calendar or room", hint: "A new event, a room reservation, or a change to one", icon: CalendarPlus },
+  { kind: "maintenance", label: "Maintenance", hint: "Something broken, worn out, or unsafe", icon: Wrench },
   { kind: "supplies", label: "Office supplies", hint: "Paper, ink, cleaning, kitchen, anything the office orders", icon: Package },
   { kind: "away", label: "Time away", hint: "PTO, sick, personal, conference", icon: CalendarOff },
 ];
@@ -52,7 +56,7 @@ export default async function RequestsPage({
   const chosen = query.notice ? null : formKind(query.new);
   const { staff, store } = await requireStaff();
   const today = chicagoToday();
-  const [requests, graphics, away, people, ministries, owner, suppliesOwner, calendarHandler, rooms] = await Promise.all([
+  const [requests, graphics, away, people, ministries, owner, suppliesOwner, calendarHandler, maintenanceHandler, rooms] = await Promise.all([
     store.listRequests(),
     store.listGraphicsRequests(),
     store.listTimeAway(),
@@ -61,7 +65,8 @@ export default async function RequestsPage({
     graphicsOwner({ store }),
     supplyOwner({ store }),
     calendarOwner({ store }),
-    chosen === "calendar" ? loadRooms() : Promise.resolve(null),
+    maintenanceOwner({ store }),
+    chosen === "calendar" || chosen === "maintenance" ? loadRooms() : Promise.resolve(null),
   ]);
   const rows = deskRows(requests, graphics, away, today);
   const waiting = rows.filter((row) => row.waitingOn(staff));
@@ -75,7 +80,7 @@ export default async function RequestsPage({
         kicker="Requests"
         icon={Inbox}
         title="Ask for help"
-        lede="Graphics, the calendar, office supplies, time away, the weekly email, a text, the website, or a Sunday announcement. One place, instead of a crowded inbox."
+        lede="Graphics, the calendar, maintenance, office supplies, time away, the weekly email, a text, the website, or a Sunday announcement. One place, instead of a crowded inbox."
       />
       <Flash error={query.error} notice={query.notice} />
 
@@ -110,6 +115,7 @@ export default async function RequestsPage({
           {chosen === "general" ? <GeneralForm /> : null}
           {chosen === "graphics" ? <GraphicsForm ministries={ministries} owner={owner} today={today} /> : null}
           {chosen === "calendar" ? <CalendarForm owner={calendarHandler} rooms={rooms} today={today} /> : null}
+          {chosen === "maintenance" ? <MaintenanceForm owner={maintenanceHandler} rooms={rooms} /> : null}
           {chosen === "supplies" ? <SupplyForm owner={suppliesOwner} /> : null}
           {chosen === "away" ? <AwayForm people={people} /> : null}
         </section>
@@ -163,6 +169,26 @@ export default async function RequestsPage({
             <input type="hidden" name="returnTo" value="/requests" />
             <label className="field">Office supplies owner
               <select name="owner" defaultValue={suppliesOwner}>
+                <StaffOptions staff={people} />
+              </select>
+            </label>
+            <button className="btn" type="submit">Save owner</button>
+          </form>
+        </section>
+      ) : null}
+
+      {isAdmin(staff) ? (
+        <section className="card" style={{ marginTop: 16 }}>
+          <Heading icon={Wrench}>Who gets maintenance requests</Heading>
+          <p className="hint">
+            {maintenanceHandler
+              ? `New maintenance requests go to ${maintenanceHandler}, who can assign each one to someone else from the request.`
+              : "No one is set yet, so maintenance requests go to every admin."}
+          </p>
+          <form action={setMaintenanceOwnerAction} className="stack-form">
+            <input type="hidden" name="returnTo" value="/requests" />
+            <label className="field">Maintenance owner
+              <select name="owner" defaultValue={maintenanceHandler}>
                 <StaffOptions staff={people} />
               </select>
             </label>
@@ -331,6 +357,43 @@ function CalendarForm({ owner, rooms, today }: { owner: string; rooms: LoadResul
         <textarea name="notes" maxLength={1000} />
       </label>
       <button className="btn btn-primary" type="submit">Send calendar request</button>
+    </form>
+  );
+}
+
+function MaintenanceForm({ owner, rooms }: { owner: string; rooms: LoadResult<string[]> | null }) {
+  const roomNames = rooms && rooms.ok ? rooms.data : [];
+  return (
+    <form action={createMaintenanceRequestAction} className="stack-form">
+      <input type="hidden" name="returnTo" value="/requests?new=maintenance" />
+      <p className="hint">
+        {owner ? `This goes to ${owner}, who will fix it or pass it to the right person.` : "This goes to the admins."} For an
+        emergency, like water pouring or someone hurt, call someone now, then send this so it&apos;s tracked.
+      </p>
+      <label className="field">What needs fixing<input name="title" required maxLength={200} placeholder="Kitchen sink is leaking" /></label>
+      <label className="field">Where is it
+        <input name="where" required maxLength={120} list="maintenance-rooms" placeholder="Fellowship Hall kitchen" />
+        {roomNames.length > 0 ? (
+          <datalist id="maintenance-rooms">
+            {roomNames.map((room) => <option key={room} value={room} />)}
+          </datalist>
+        ) : null}
+      </label>
+      <fieldset className="field">
+        <legend>How soon</legend>
+        <div className="checks">
+          {MAINTENANCE_URGENCY.map((item, index) => (
+            <label key={item.value}><input type="radio" name="urgency" value={item.value} required defaultChecked={index === 1} />{item.label}</label>
+          ))}
+        </div>
+      </fieldset>
+      <label className="field">What&apos;s wrong
+        <textarea name="details" required maxLength={1500} placeholder="What you saw, and anything you already tried." />
+      </label>
+      <label className="field">Photo link <span>optional, a Google Drive link to a picture</span>
+        <input name="link" type="url" placeholder="https://" />
+      </label>
+      <button className="btn btn-primary" type="submit">Send maintenance request</button>
     </form>
   );
 }

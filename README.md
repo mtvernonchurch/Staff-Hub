@@ -60,7 +60,7 @@ If an earlier import is stuck, open the project → **Settings** → **Build and
 | Announcements | What the church or the staff need to hear |
 | Resources | Quick links, shared folders, and pinned files. Admins edit the program tiles here. The files stay in Drive |
 | Budgets | Ministry totals and staff cards. Sample numbers until BILL is connected. You only see amounts you are allowed to see |
-| Requests | One **Make a request** button: graphics or social, email/text/website/Sunday, calendar or room, office supplies, or time away. Every request shows a status tag, who has it, and when it last changed |
+| Requests | One **Make a request** button: graphics or social, email/text/website/Sunday, calendar or room, maintenance, office supplies, or time away. Every request shows a status tag, who has it, and when it last changed |
 | Alerts | The bell at the top. Each person turns on email, phone alerts, and the weekday morning summary |
 
 On a phone the navy menu moves to the top and scrolls sideways.
@@ -249,6 +249,12 @@ Anyone can ask for a new event, a room reservation, or a change from **Requests 
 
 The request goes to the person named in Hub Settings as **Calendar Owner** (set it on the Requests page as an admin). That person gets an alert, sees it under **Needs you**, adds it to the Planning Center calendar by hand, then marks it **Done** (or **Declined**); the person who asked hears either way. Calendar requests live on the Requests tab with `Calendar` in the Needed column and the event date in Needed By. If no owner is set, they go to every admin.
 
+## Maintenance requests
+
+Anyone can report something broken, worn out, or unsafe from **Requests → Make a request → Maintenance**. The form asks what needs fixing, where it is (with Planning Center room names as suggestions), how soon (today, this week, or no rush, which sets Needed By to today, a week out, or blank), what's wrong, and an optional https photo link.
+
+The request goes to the person named in Hub Settings as **Maintenance Owner** (set it on the Requests page as an admin). It shows under their **Needs you** with an alert. To hand it off, an admin picks someone in **Assign to** on the request and saves; that person gets an alert and it moves to their **Needs you**. Whoever has it moves it to **In progress**, then **Done** (or **Declined**), and the person who asked hears each step. Maintenance requests live on the Requests tab with `Maintenance` in the Needed column. If no owner is set, they go to every admin.
+
 ## Turn on alerts
 
 Staff choose on the **Alerts** page (the bell at the top) whether they want email, phone alerts, and a weekday morning summary. Everything starts on. Nobody gets an alert about something they did themselves.
@@ -259,6 +265,9 @@ Staff choose on the **Alerts** page (the bell at the top) whether they want emai
 | The office supplies owner (or admins if none is set) | A new office supply order |
 | The requester | Their supply order marked Ordered, then Done |
 | The calendar owner (or admins if none is set) | A new calendar request |
+| The maintenance owner (or admins if none is set) | A new maintenance request |
+| Whoever a maintenance request is handed to | That request, assigned to them |
+| The requester | Their maintenance request marked In progress, Done, or Declined |
 | The requester | Their calendar request marked Done (on the calendar) or Declined |
 | The requester | Their request changing status, a draft ready to review, a decline |
 | Admins | A new time away request |

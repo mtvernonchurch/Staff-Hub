@@ -12,10 +12,14 @@ export const SUPPLIES_OWNER_SETTING = "Office Supplies Owner";
 /** The Hub Settings row that names who calendar requests go to (whoever keeps the Planning Center calendar). */
 export const CALENDAR_OWNER_SETTING = "Calendar Owner";
 
+/** The Hub Settings row that names who maintenance requests go to first. They can pass each one on. */
+export const MAINTENANCE_OWNER_SETTING = "Maintenance Owner";
+
 /** The Hub Settings row for each kind of request that goes straight to one person. */
 export const ROUTED_OWNER_SETTING: Record<RoutedNeed, string> = {
   "Office supplies": SUPPLIES_OWNER_SETTING,
   Calendar: CALENDAR_OWNER_SETTING,
+  Maintenance: MAINTENANCE_OWNER_SETTING,
 };
 
 export const GRAPHICS_NEEDS = ["Graphic", "Social post", "Video/reel", "Slide", "Print"] as const;

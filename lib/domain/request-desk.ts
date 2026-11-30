@@ -3,12 +3,12 @@ import { isAdmin } from "@/lib/domain/access";
 import { formatFriendly, isClosedStatus, parseSheetDate } from "@/lib/domain/dates";
 import { isShortNotice } from "@/lib/domain/desk";
 import { namesMatch } from "@/lib/domain/people";
-import { isCalendarRequest, isSupplyOrder, routedNeed } from "@/lib/domain/permissions";
+import { isCalendarRequest, isMaintenanceRequest, isSupplyOrder, routedNeed } from "@/lib/domain/permissions";
 
 /** The general request form. Graphics and social posts have their own form. */
 export const GENERAL_REQUEST_CHANNELS = ["Weekly email", "Text message", "Website", "Sunday announcement"] as const;
 
-export type DeskKind = "request" | "graphics" | "away" | "supplies" | "calendar";
+export type DeskKind = "request" | "graphics" | "away" | "supplies" | "calendar" | "maintenance";
 
 /** One row on the Requests page, whatever kind of request it is. */
 export type DeskRow = {
@@ -34,6 +34,7 @@ export const KIND_LABEL: Record<DeskKind, string> = {
   away: "Time away",
   supplies: "Office supplies",
   calendar: "Calendar",
+  maintenance: "Maintenance",
 };
 
 const FINISHED = ["Done", "Declined", "Withdrawn", "Denied"];
@@ -45,7 +46,7 @@ function finished(status: string): boolean {
 export function waitingOnRequest(person: StaffMember, row: DeskRequest): boolean {
   if (finished(row.status)) return false;
   if (routedNeed(row)) {
-    const open = isSupplyOrder(row) ? ["New", "Ordered"] : ["New"];
+    const open = isSupplyOrder(row) ? ["New", "Ordered"] : isMaintenanceRequest(row) ? ["New", "In progress"] : ["New"];
     if (!open.includes(row.status)) return false;
     return row.assignedTo ? namesMatch(person.name, row.assignedTo) : isAdmin(person);
   }
@@ -68,7 +69,13 @@ function handlerName(assignedTo: string, status: string): string {
 export function deskRows(requests: DeskRequest[], graphics: GraphicsRequest[], away: TimeAway[], today: Date): DeskRow[] {
   const rows: DeskRow[] = [
     ...requests.map((row) => ({
-      kind: isSupplyOrder(row) ? ("supplies" as const) : isCalendarRequest(row) ? ("calendar" as const) : ("request" as const),
+      kind: isSupplyOrder(row)
+        ? ("supplies" as const)
+        : isCalendarRequest(row)
+          ? ("calendar" as const)
+          : isMaintenanceRequest(row)
+            ? ("maintenance" as const)
+            : ("request" as const),
       id: row.id,
       title: row.title,
       href: `/requests/${row.id}`,
