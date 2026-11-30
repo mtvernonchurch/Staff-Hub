@@ -26,10 +26,12 @@ import {
   canEditMinistryUpdate,
   canManageRecords,
   isRequestStatus,
+  isSupplyOrder,
 } from "@/lib/domain/permissions";
 import { HubError } from "@/lib/hub-error";
 import { announce, type Notify } from "@/lib/notify";
 import { waitingOnRequest } from "@/lib/domain/request-desk";
+import { SUPPLIES_OWNER_SETTING } from "@/lib/domain/desk";
 
 export type Deps = {
   store: HubStore;
@@ -525,7 +527,19 @@ export const REQUEST_CHANNELS = [
   "Social post",
   "Website",
   "Sunday announcement",
+  "Office supplies",
 ] as const;
+
+const SUPPLY = "Office supplies";
+
+/** Who office supply orders go to, from Hub Settings. Blank, or someone no longer on staff, means every admin. */
+async function supplyOwnerName(store: HubStore): Promise<string> {
+  const settings = await store.listSettings();
+  const name = settings.find((row) => row.key === SUPPLIES_OWNER_SETTING)?.value.trim() ?? "";
+  if (!name) return "";
+  const staff = await store.listStaff();
+  return staff.find((person) => person.active && namesMatch(person.name, name))?.name ?? "";
+}
 
 export async function createRequest(
   deps: Deps,
@@ -535,10 +549,14 @@ export async function createRequest(
   const title = input.title.trim();
   if (!title) throw new HubError("What is this request about?");
   if (title.length > 200) throw new HubError("Keep the title under 200 characters.");
+  const supplies = input.channels.includes(SUPPLY);
   const details = input.details.trim();
-  if (!details) throw new HubError("Add the details: date, place, audience, and the exact wording.");
+  if (!details) {
+    throw new HubError(supplies ? "List what you need and how many." : "Add the details: date, place, audience, and the exact wording.");
+  }
   if (details.length > 2000) throw new HubError("Keep the details under 2,000 characters.");
-  const channels = REQUEST_CHANNELS.filter((channel) => input.channels.includes(channel));
+  // A supply order is its own kind of request, never mixed with comms needs.
+  const channels = supplies ? [SUPPLY] : REQUEST_CHANNELS.filter((channel) => channel !== SUPPLY && input.channels.includes(channel));
   if (channels.length === 0) throw new HubError("Choose at least one thing you need.");
   const row: DeskRequest = {
     id: newId("req"),
@@ -549,7 +567,7 @@ export async function createRequest(
     needed: channels.join(", "),
     link: optionalHttps(input.link, "The link"),
     status: "New",
-    assignedTo: "",
+    assignedTo: supplies ? await supplyOwnerName(deps.store) : "",
     draftLink: "",
     created: day(deps),
     updated: day(deps),
@@ -584,7 +602,7 @@ export async function updateRequest(
   }
   const draft = next.draftLink ?? existing.draftLink;
   const status = next.status ?? existing.status;
-  if (status === "Ready for review" && !safeHttps(draft)) {
+  if (status === "Ready for review" && !isSupplyOrder(existing) && !safeHttps(draft)) {
     throw new HubError("Add an https draft link before asking for review.");
   }
   if (Object.keys(next).length > 0) next.updated = day(deps);

@@ -13,6 +13,7 @@ import {
   createTimeAway,
   decideTimeAway,
   setGraphicsOwner,
+  setSupplyOwner,
   setWorkStatus,
   updateGraphicsRequest,
 } from "@/lib/services/desk";
@@ -89,6 +90,14 @@ export async function setGraphicsOwnerAction(formData: FormData) {
   await run(returnTo, "Graphics requests will go to that person.", async () => {
     const { staff, store } = await requireStaff();
     await setGraphicsOwner({ store, actor: staff }, field(formData, "owner"));
+  });
+}
+
+export async function setSupplyOwnerAction(formData: FormData) {
+  const returnTo = safeReturnTo(formData.get("returnTo"), "/requests");
+  await run(returnTo, "Office supply orders will go to that person.", async () => {
+    const { staff, store } = await requireStaff();
+    await setSupplyOwner({ store, actor: staff }, field(formData, "owner"));
   });
 }
 

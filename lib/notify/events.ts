@@ -2,6 +2,7 @@ import type { ActionItem, DeskRequest, GraphicsRequest, StaffMember, StaffPin, T
 import { isAdmin } from "@/lib/domain/access";
 import { formatFriendly } from "@/lib/domain/dates";
 import { namesMatch, normalizeEmail } from "@/lib/domain/people";
+import { isSupplyOrder } from "@/lib/domain/permissions";
 
 /** Something happened in the hub that someone else should hear about. */
 export type HubEvent =
@@ -104,6 +105,17 @@ function requestNotices(event: Extract<HubEvent, { type: "request.updated" }>, a
     return notices;
   }
   const requester = byName(staff, after.requestedBy);
+  if (isSupplyOrder(after) && (after.status === "Ordered" || after.status === "Done")) {
+    notices.push(
+      ...to(requester, {
+        title: after.status === "Ordered" ? `Ordered: ${after.title}` : `Your supplies are in: ${after.title}`,
+        body: after.status === "Ordered" ? `${actor.name} placed the order.` : `${actor.name} marked it done.`,
+        path,
+        tag,
+      }),
+    );
+    return notices;
+  }
   if (after.status === "Ready for review") {
     notices.push(
       ...to(requester, {
@@ -160,6 +172,14 @@ function draftNotices(event: HubEvent, actor: StaffMember, staff: StaffMember[])
   switch (event.type) {
     case "request.created": {
       const row = event.request;
+      if (isSupplyOrder(row)) {
+        return to(handlers(staff, row.assignedTo), {
+          title: `Office supply order: ${row.title}`,
+          body: `${row.requestedBy} needs it${by(row.neededBy)}. ${shorten(row.details, 160)}`,
+          path: `/requests/${row.id}`,
+          tag: `request-${row.id}`,
+        });
+      }
       return to(handlers(staff, row.assignedTo), {
         title: `New request: ${row.title}`,
         body: `${row.requestedBy} needs ${row.needed}${by(row.neededBy)}.`,

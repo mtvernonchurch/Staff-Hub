@@ -7,6 +7,7 @@ import {
   GRAPHICS_OWNER_SETTING,
   GRAPHICS_PLATFORMS,
   GRAPHICS_STATUSES,
+  SUPPLIES_OWNER_SETTING,
   WORK_PLACES,
   splitList,
 } from "@/lib/domain/desk";
@@ -65,6 +66,18 @@ export async function setGraphicsOwner(deps: Deps, name: string): Promise<void> 
   if (!isAdmin(deps.actor)) throw new HubError("Only an admin can choose who receives graphics requests.");
   const owner = await activeOwner(deps, name);
   await deps.store.setSetting(GRAPHICS_OWNER_SETTING, owner);
+}
+
+export async function supplyOwner(deps: Pick<Deps, "store">): Promise<string> {
+  const settings = await deps.store.listSettings();
+  return settings.find((row) => row.key === SUPPLIES_OWNER_SETTING)?.value.trim() ?? "";
+}
+
+export async function setSupplyOwner(deps: Deps, name: string): Promise<void> {
+  assertActive(deps.actor);
+  if (!isAdmin(deps.actor)) throw new HubError("Only an admin can choose who receives office supply orders.");
+  const owner = await activeOwner(deps, name);
+  await deps.store.setSetting(SUPPLIES_OWNER_SETTING, owner);
 }
 
 export async function createGraphicsRequest(

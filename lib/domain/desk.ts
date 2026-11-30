@@ -5,6 +5,9 @@ import { namesMatch } from "@/lib/domain/people";
 /** The Hub Settings row that names who new graphics requests are assigned to. */
 export const GRAPHICS_OWNER_SETTING = "Graphics Owner";
 
+/** The Hub Settings row that names who office supply orders go to (the office assistant). */
+export const SUPPLIES_OWNER_SETTING = "Office Supplies Owner";
+
 export const GRAPHICS_NEEDS = ["Graphic", "Social post", "Video/reel", "Slide", "Print"] as const;
 export const GRAPHICS_PLATFORMS = ["Facebook", "Instagram", "TikTok", "YouTube", "Website", "Slides", "Print"] as const;
 export const GRAPHICS_STATUSES = ["New", "In progress", "Ready for review", "Done"] as const;
