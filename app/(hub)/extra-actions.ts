@@ -7,13 +7,14 @@ import { safeReturnTo, withQuery } from "@/lib/domain/links";
 import { HubError } from "@/lib/hub-error";
 import { acknowledgeStaffPin, createStaffPin, deleteStaffPin, updateStaffPin } from "@/lib/services/pins";
 import { ATTENDANCE_AREAS, ATTENDANCE_SERVICES } from "@/lib/domain/attendance";
-import { createCalendarRequest, saveAttendanceGrid } from "@/lib/services/hub";
+import { createCalendarRequest, createMaintenanceRequest, saveAttendanceGrid } from "@/lib/services/hub";
 import {
   createGraphicsRequest,
   createTimeAway,
   decideTimeAway,
   setCalendarOwner,
   setGraphicsOwner,
+  setMaintenanceOwner,
   setSupplyOwner,
   setWorkStatus,
   updateGraphicsRequest,
@@ -129,6 +130,31 @@ export async function createCalendarRequestAction(formData: FormData) {
         publicCalendar: field(formData, "publicCalendar"),
         setup: field(formData, "setup"),
         notes: field(formData, "notes"),
+      },
+    );
+  });
+}
+
+export async function setMaintenanceOwnerAction(formData: FormData) {
+  const returnTo = safeReturnTo(formData.get("returnTo"), "/requests");
+  await run(returnTo, "Maintenance requests will go to that person.", async () => {
+    const { staff, store } = await requireStaff();
+    await setMaintenanceOwner({ store, actor: staff }, field(formData, "owner"));
+  });
+}
+
+export async function createMaintenanceRequestAction(formData: FormData) {
+  const returnTo = safeReturnTo(formData.get("returnTo"), "/requests");
+  await run(returnTo, "Maintenance request sent.", async () => {
+    const { staff, store } = await requireStaff();
+    await createMaintenanceRequest(
+      { store, actor: staff },
+      {
+        title: field(formData, "title"),
+        where: field(formData, "where"),
+        urgency: field(formData, "urgency"),
+        details: field(formData, "details"),
+        link: field(formData, "link"),
       },
     );
   });

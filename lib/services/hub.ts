@@ -28,6 +28,7 @@ import {
   isRequestStatus,
   routedNeed,
   CALENDAR_NEED,
+  MAINTENANCE_NEED,
   SUPPLY_NEED,
   type RoutedNeed,
 } from "@/lib/domain/permissions";
@@ -36,6 +37,7 @@ import { announce, type Notify } from "@/lib/notify";
 import { waitingOnRequest } from "@/lib/domain/request-desk";
 import { ROUTED_OWNER_SETTING } from "@/lib/domain/desk";
 import { calendarRequestDraft, type CalendarRequestInput } from "@/lib/domain/calendar-request";
+import { maintenanceRequestDraft, type MaintenanceRequestInput } from "@/lib/domain/maintenance-request";
 
 export type Deps = {
   store: HubStore;
@@ -551,7 +553,7 @@ async function saveNewRequest(
     id: newId("req"),
     title: input.title,
     requestedBy: deps.actor.name,
-    neededBy: toSheetDate(input.neededBy),
+    neededBy: input.neededBy.trim() ? toSheetDate(input.neededBy) : "",
     details: input.details,
     needed: input.needed,
     link: input.link,
@@ -587,7 +589,7 @@ export async function createRequest(
   return saveNewRequest(deps, {
     title,
     details,
-    neededBy: input.neededBy,
+    neededBy: toSheetDate(input.neededBy),
     link: optionalHttps(input.link, "The link"),
     needed: channels.join(", "),
     assignedTo: supplies ? await routedOwnerName(deps.store, SUPPLY_NEED) : "",
@@ -605,6 +607,20 @@ export async function createCalendarRequest(deps: Deps, input: CalendarRequestIn
     link: "",
     needed: CALENDAR_NEED,
     assignedTo: await routedOwnerName(deps.store, CALENDAR_NEED),
+  });
+}
+
+/** Something broken or unsafe. Goes to the Maintenance Owner, who can pass it on. */
+export async function createMaintenanceRequest(deps: Deps, input: MaintenanceRequestInput) {
+  assertActive(deps.actor);
+  const draft = maintenanceRequestDraft(input, deps.today ?? chicagoToday());
+  return saveNewRequest(deps, {
+    title: draft.title,
+    details: draft.details,
+    neededBy: draft.neededBy,
+    link: optionalHttps(draft.link, "The photo link"),
+    needed: MAINTENANCE_NEED,
+    assignedTo: await routedOwnerName(deps.store, MAINTENANCE_NEED),
   });
 }
 

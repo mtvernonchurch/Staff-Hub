@@ -48,7 +48,8 @@ export function isRequestStatus(value: string): value is RequestStatus {
 /** Kinds of request that go straight to one person named in Hub Settings, with a short status path. */
 export const SUPPLY_NEED = "Office supplies";
 export const CALENDAR_NEED = "Calendar";
-export const ROUTED_NEEDS = [SUPPLY_NEED, CALENDAR_NEED] as const;
+export const MAINTENANCE_NEED = "Maintenance";
+export const ROUTED_NEEDS = [SUPPLY_NEED, CALENDAR_NEED, MAINTENANCE_NEED] as const;
 export type RoutedNeed = (typeof ROUTED_NEEDS)[number];
 
 /** Which routed kind a request is, from its "what's needed" cell, or null for a comms request. */
@@ -67,11 +68,16 @@ export function isCalendarRequest(request: Partial<Pick<DeskRequest, "needed">>)
   return routedNeed(request) === CALENDAR_NEED;
 }
 
+/** A maintenance request: something broken or unsafe in the building or on the grounds. */
+export function isMaintenanceRequest(request: Partial<Pick<DeskRequest, "needed">>): boolean {
+  return routedNeed(request) === MAINTENANCE_NEED;
+}
+
 /**
  * Routed requests are simple. Whoever has it (or an admin) moves it along:
  * a supply order goes Ordered, then Done when it arrives; a calendar request
- * goes Done once it is on the Planning Center calendar. Either can be
- * Declined. The person who asked can withdraw it while it is still New.
+ * goes Done once it is on the Planning Center calendar; maintenance can go
+ * In progress first, then Done. Any of them can be Declined. The person who asked can withdraw it while it is still New.
  */
 function routedStatuses(
   actor: StaffMember,
@@ -81,10 +87,16 @@ function routedStatuses(
   const handler = isAdmin(actor) || (Boolean(request.assignedTo) && namesMatch(actor.name, request.assignedTo ?? ""));
   const next = new Set<RequestStatus>();
   if (handler && request.status === "New") {
-    next.add(need === SUPPLY_NEED ? "Ordered" : "Done");
+    if (need === SUPPLY_NEED) next.add("Ordered");
+    if (need === MAINTENANCE_NEED) next.add("In progress");
+    if (need !== SUPPLY_NEED) next.add("Done");
     next.add("Declined");
   }
   if (handler && need === SUPPLY_NEED && request.status === "Ordered") next.add("Done");
+  if (handler && need === MAINTENANCE_NEED && request.status === "In progress") {
+    next.add("Done");
+    next.add("Declined");
+  }
   if (namesMatch(actor.name, request.requestedBy) && request.status === "New") next.add("Withdrawn");
   return [...next];
 }

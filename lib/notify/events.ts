@@ -3,7 +3,8 @@ import { isAdmin } from "@/lib/domain/access";
 import { formatFriendly } from "@/lib/domain/dates";
 import { namesMatch, normalizeEmail } from "@/lib/domain/people";
 import { calendarSummary } from "@/lib/domain/calendar-request";
-import { isCalendarRequest, isSupplyOrder } from "@/lib/domain/permissions";
+import { maintenanceSummary } from "@/lib/domain/maintenance-request";
+import { isCalendarRequest, isMaintenanceRequest, isSupplyOrder } from "@/lib/domain/permissions";
 
 /** Something happened in the hub that someone else should hear about. */
 export type HubEvent =
@@ -77,8 +78,10 @@ function requestNotices(event: Extract<HubEvent, { type: "request.updated" }>, a
   if (after.assignedTo && !namesMatch(after.assignedTo, before.assignedTo)) {
     notices.push(
       ...to(byName(staff, after.assignedTo), {
-        title: `Request assigned to you: ${after.title}`,
-        body: isCalendarRequest(after)
+        title: isMaintenanceRequest(after) ? `Maintenance assigned to you: ${after.title}` : `Request assigned to you: ${after.title}`,
+        body: isMaintenanceRequest(after)
+          ? `From ${after.requestedBy}. ${shorten(maintenanceSummary(after.details), 180)}`
+          : isCalendarRequest(after)
           ? `From ${after.requestedBy}. ${shorten(calendarSummary(after.details), 180)}`
           : isSupplyOrder(after)
             ? `Office supplies from ${after.requestedBy}, needed${by(after.neededBy)}.`
@@ -128,6 +131,27 @@ function requestNotices(event: Extract<HubEvent, { type: "request.updated" }>, a
         body: after.status === "Done"
           ? `${actor.name} put it on the Planning Center calendar.`
           : `Ask ${actor.name} for the reason.`,
+        path,
+        tag,
+      }),
+    );
+    return notices;
+  }
+  if (isMaintenanceRequest(after) && ["In progress", "Done", "Declined"].includes(after.status)) {
+    notices.push(
+      ...to(requester, {
+        title:
+          after.status === "In progress"
+            ? `Being worked on: ${after.title}`
+            : after.status === "Done"
+              ? `Fixed: ${after.title}`
+              : `Maintenance request declined: ${after.title}`,
+        body:
+          after.status === "In progress"
+            ? `${actor.name} is working on it.`
+            : after.status === "Done"
+              ? `${actor.name} marked it done.`
+              : `Ask ${actor.name} for the reason.`,
         path,
         tag,
       }),
@@ -190,6 +214,14 @@ function draftNotices(event: HubEvent, actor: StaffMember, staff: StaffMember[])
   switch (event.type) {
     case "request.created": {
       const row = event.request;
+      if (isMaintenanceRequest(row)) {
+        return to(handlers(staff, row.assignedTo), {
+          title: `Maintenance: ${row.title}`,
+          body: `From ${row.requestedBy}. ${shorten(maintenanceSummary(row.details), 180)}`,
+          path: `/requests/${row.id}`,
+          tag: `request-${row.id}`,
+        });
+      }
       if (isCalendarRequest(row)) {
         return to(handlers(staff, row.assignedTo), {
           title: `Calendar request: ${row.title}`,

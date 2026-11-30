@@ -8,6 +8,7 @@ import {
   GRAPHICS_PLATFORMS,
   GRAPHICS_STATUSES,
   CALENDAR_OWNER_SETTING,
+  MAINTENANCE_OWNER_SETTING,
   SUPPLIES_OWNER_SETTING,
   WORK_PLACES,
   splitList,
@@ -95,6 +96,14 @@ export async function calendarOwner(deps: Pick<Deps, "store">): Promise<string> 
 
 export async function setCalendarOwner(deps: Deps, name: string): Promise<void> {
   await setOwnerSetting(deps, CALENDAR_OWNER_SETTING, name, "calendar requests");
+}
+
+export async function maintenanceOwner(deps: Pick<Deps, "store">): Promise<string> {
+  return ownerSetting(deps, MAINTENANCE_OWNER_SETTING);
+}
+
+export async function setMaintenanceOwner(deps: Deps, name: string): Promise<void> {
+  await setOwnerSetting(deps, MAINTENANCE_OWNER_SETTING, name, "maintenance requests");
 }
 
 export async function createGraphicsRequest(
