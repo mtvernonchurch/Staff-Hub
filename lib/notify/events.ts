@@ -2,7 +2,8 @@ import type { ActionItem, DeskRequest, GraphicsRequest, StaffMember, StaffPin, T
 import { isAdmin } from "@/lib/domain/access";
 import { formatFriendly } from "@/lib/domain/dates";
 import { namesMatch, normalizeEmail } from "@/lib/domain/people";
-import { isSupplyOrder } from "@/lib/domain/permissions";
+import { calendarSummary } from "@/lib/domain/calendar-request";
+import { isCalendarRequest, isSupplyOrder } from "@/lib/domain/permissions";
 
 /** Something happened in the hub that someone else should hear about. */
 export type HubEvent =
@@ -77,7 +78,11 @@ function requestNotices(event: Extract<HubEvent, { type: "request.updated" }>, a
     notices.push(
       ...to(byName(staff, after.assignedTo), {
         title: `Request assigned to you: ${after.title}`,
-        body: `From ${after.requestedBy}. Needs ${after.needed}${by(after.neededBy)}.`,
+        body: isCalendarRequest(after)
+          ? `From ${after.requestedBy}. ${shorten(calendarSummary(after.details), 180)}`
+          : isSupplyOrder(after)
+            ? `Office supplies from ${after.requestedBy}, needed${by(after.neededBy)}.`
+            : `From ${after.requestedBy}. Needs ${after.needed}${by(after.neededBy)}.`,
         path,
         tag,
       }),
@@ -110,6 +115,19 @@ function requestNotices(event: Extract<HubEvent, { type: "request.updated" }>, a
       ...to(requester, {
         title: after.status === "Ordered" ? `Ordered: ${after.title}` : `Your supplies are in: ${after.title}`,
         body: after.status === "Ordered" ? `${actor.name} placed the order.` : `${actor.name} marked it done.`,
+        path,
+        tag,
+      }),
+    );
+    return notices;
+  }
+  if (isCalendarRequest(after) && (after.status === "Done" || after.status === "Declined")) {
+    notices.push(
+      ...to(requester, {
+        title: after.status === "Done" ? `On the calendar: ${after.title}` : `Calendar request declined: ${after.title}`,
+        body: after.status === "Done"
+          ? `${actor.name} put it on the Planning Center calendar.`
+          : `Ask ${actor.name} for the reason.`,
         path,
         tag,
       }),
@@ -172,6 +190,14 @@ function draftNotices(event: HubEvent, actor: StaffMember, staff: StaffMember[])
   switch (event.type) {
     case "request.created": {
       const row = event.request;
+      if (isCalendarRequest(row)) {
+        return to(handlers(staff, row.assignedTo), {
+          title: `Calendar request: ${row.title}`,
+          body: `From ${row.requestedBy}. ${shorten(calendarSummary(row.details), 180)}`,
+          path: `/requests/${row.id}`,
+          tag: `request-${row.id}`,
+        });
+      }
       if (isSupplyOrder(row)) {
         return to(handlers(staff, row.assignedTo), {
           title: `Office supply order: ${row.title}`,

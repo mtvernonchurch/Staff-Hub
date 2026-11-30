@@ -3,12 +3,12 @@ import { isAdmin } from "@/lib/domain/access";
 import { formatFriendly, isClosedStatus, parseSheetDate } from "@/lib/domain/dates";
 import { isShortNotice } from "@/lib/domain/desk";
 import { namesMatch } from "@/lib/domain/people";
-import { isSupplyOrder } from "@/lib/domain/permissions";
+import { isCalendarRequest, isSupplyOrder, routedNeed } from "@/lib/domain/permissions";
 
 /** The general request form. Graphics and social posts have their own form. */
 export const GENERAL_REQUEST_CHANNELS = ["Weekly email", "Text message", "Website", "Sunday announcement"] as const;
 
-export type DeskKind = "request" | "graphics" | "away" | "supplies";
+export type DeskKind = "request" | "graphics" | "away" | "supplies" | "calendar";
 
 /** One row on the Requests page, whatever kind of request it is. */
 export type DeskRow = {
@@ -33,6 +33,7 @@ export const KIND_LABEL: Record<DeskKind, string> = {
   graphics: "Graphics and social",
   away: "Time away",
   supplies: "Office supplies",
+  calendar: "Calendar",
 };
 
 const FINISHED = ["Done", "Declined", "Withdrawn", "Denied"];
@@ -43,8 +44,9 @@ function finished(status: string): boolean {
 
 export function waitingOnRequest(person: StaffMember, row: DeskRequest): boolean {
   if (finished(row.status)) return false;
-  if (isSupplyOrder(row)) {
-    if (!["New", "Ordered"].includes(row.status)) return false;
+  if (routedNeed(row)) {
+    const open = isSupplyOrder(row) ? ["New", "Ordered"] : ["New"];
+    if (!open.includes(row.status)) return false;
     return row.assignedTo ? namesMatch(person.name, row.assignedTo) : isAdmin(person);
   }
   if (isAdmin(person) && ["New", "In progress", "Changes requested", "Approved"].includes(row.status)) return true;
@@ -66,14 +68,14 @@ function handlerName(assignedTo: string, status: string): string {
 export function deskRows(requests: DeskRequest[], graphics: GraphicsRequest[], away: TimeAway[], today: Date): DeskRow[] {
   const rows: DeskRow[] = [
     ...requests.map((row) => ({
-      kind: isSupplyOrder(row) ? ("supplies" as const) : ("request" as const),
+      kind: isSupplyOrder(row) ? ("supplies" as const) : isCalendarRequest(row) ? ("calendar" as const) : ("request" as const),
       id: row.id,
       title: row.title,
       href: `/requests/${row.id}`,
       status: row.status,
       requestedBy: row.requestedBy,
       handler: row.status === "Ready for review" ? `Waiting on ${row.requestedBy} to review` : handlerName(row.assignedTo, row.status),
-      when: row.neededBy ? `needed ${formatFriendly(row.neededBy)}` : "",
+      when: row.neededBy ? `${isCalendarRequest(row) ? "on" : "needed"} ${formatFriendly(row.neededBy)}` : "",
       updated: row.updated || row.created,
       shortNotice: !finished(row.status) && Boolean(row.neededBy) && isShortNotice(row.neededBy, today),
       finished: finished(row.status),

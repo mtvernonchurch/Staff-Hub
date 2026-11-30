@@ -60,7 +60,7 @@ If an earlier import is stuck, open the project → **Settings** → **Build and
 | Announcements | What the church or the staff need to hear |
 | Resources | Quick links, shared folders, and pinned files. Admins edit the program tiles here. The files stay in Drive |
 | Budgets | Ministry totals and staff cards. Sample numbers until BILL is connected. You only see amounts you are allowed to see |
-| Requests | One **Make a request** button: graphics or social, email/text/website/Sunday, office supplies, or time away. Every request shows a status tag, who has it, and when it last changed |
+| Requests | One **Make a request** button: graphics or social, email/text/website/Sunday, calendar or room, office supplies, or time away. Every request shows a status tag, who has it, and when it last changed |
 | Alerts | The bell at the top. Each person turns on email, phone alerts, and the weekday morning summary |
 
 On a phone the navy menu moves to the top and scrolls sideways.
@@ -243,6 +243,12 @@ Workflow cards on Home are the ones assigned to the signed-in email. Sample mode
 
 Anyone can order office supplies from **Requests → Make a request → Office supplies**. The order goes to the person named in Hub Settings as **Office Supplies Owner** (set it on the Requests page as an admin). That person gets an alert, sees the order under **Needs you**, and moves it to **Ordered** and then **Done**; the person who asked hears about each step. Supply orders live on the Requests tab with `Office supplies` in the Needed column. If no owner is set, orders go to every admin.
 
+## Calendar requests
+
+Anyone can ask for a new event, a room reservation, or a change from **Requests → Make a request → Calendar or room**. The form asks for the date, start and end time (or All day), rooms, whether it repeats, whether a new event should show on the public church calendar, setup, and notes. The room list comes from Planning Center Calendar (`GET https://api.planningcenteronline.com/calendar/v2/resources` with `where[kind]=Room`); if it doesn't load, people type the room instead. Sending a request does not book anything in Planning Center.
+
+The request goes to the person named in Hub Settings as **Calendar Owner** (set it on the Requests page as an admin). That person gets an alert, sees it under **Needs you**, adds it to the Planning Center calendar by hand, then marks it **Done** (or **Declined**); the person who asked hears either way. Calendar requests live on the Requests tab with `Calendar` in the Needed column and the event date in Needed By. If no owner is set, they go to every admin.
+
 ## Turn on alerts
 
 Staff choose on the **Alerts** page (the bell at the top) whether they want email, phone alerts, and a weekday morning summary. Everything starts on. Nobody gets an alert about something they did themselves.
@@ -252,6 +258,8 @@ Staff choose on the **Alerts** page (the bell at the top) whether they want emai
 | Admins, or the person a request is assigned to | A new request, a new graphics request, the requester approving or asking for changes |
 | The office supplies owner (or admins if none is set) | A new office supply order |
 | The requester | Their supply order marked Ordered, then Done |
+| The calendar owner (or admins if none is set) | A new calendar request |
+| The requester | Their calendar request marked Done (on the calendar) or Declined |
 | The requester | Their request changing status, a draft ready to review, a decline |
 | Admins | A new time away request |
 | The requester | Time away approved or denied |

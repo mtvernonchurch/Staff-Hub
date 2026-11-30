@@ -1,8 +1,8 @@
 import { resolveDataMode } from "@/lib/config";
 import { addUtcDays } from "@/lib/domain/dates";
 import { pcoList, type PcoDeps } from "@/lib/pco/client";
-import { eventIdsOnFeeds, eventsWithinDays, groupsFeedIds, isSundayServicesName, kidLocationIds, mapEventInstances, mapGroupEvents, mapRoomBookings, mapSundayAttendance } from "@/lib/pco/map";
-import { sampleAttendance, sampleUpcomingEvents } from "@/lib/pco/sample";
+import { eventIdsOnFeeds, eventsWithinDays, groupsFeedIds, isSundayServicesName, kidLocationIds, mapEventInstances, mapGroupEvents, mapRoomBookings, mapRoomNames, mapSundayAttendance } from "@/lib/pco/map";
+import { sampleAttendance, sampleRooms, sampleUpcomingEvents } from "@/lib/pco/sample";
 import type { CalendarSource, PcoDocument, RecentAttendance, UpcomingEvent } from "@/lib/pco/types";
 
 type Env = Record<string, string | undefined>;
@@ -243,6 +243,22 @@ export async function loadRecentAttendance(today: Date, env: Env = process.env, 
   };
   if (deps) return run();
   return remember(key, run);
+}
+
+/** Rooms people can ask for on a calendar request, from Planning Center Calendar. */
+export async function loadRooms(env: Env = process.env, deps?: PcoDeps): Promise<LoadResult<string[]>> {
+  if (!shouldUseLivePco(env)) return { ok: true, sample: true, data: sampleRooms() };
+  const live = deps ?? liveDeps(env);
+  const run = async (): Promise<LoadResult<string[]>> => {
+    try {
+      const docs = await pcoList("/calendar/v2/resources", { "where[kind]": "Room", order: "name", per_page: "100" }, live);
+      return { ok: true, sample: false, data: mapRoomNames(docs) };
+    } catch {
+      return { ok: false, message: "Couldn't load rooms from Planning Center." };
+    }
+  };
+  if (deps) return run();
+  return remember("rooms", run);
 }
 
 export function homeEvents(events: UpcomingEvent[], today: Date): UpcomingEvent[] {
