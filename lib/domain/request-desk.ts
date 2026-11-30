@@ -3,11 +3,12 @@ import { isAdmin } from "@/lib/domain/access";
 import { formatFriendly, isClosedStatus, parseSheetDate } from "@/lib/domain/dates";
 import { isShortNotice } from "@/lib/domain/desk";
 import { namesMatch } from "@/lib/domain/people";
+import { isSupplyOrder } from "@/lib/domain/permissions";
 
 /** The general request form. Graphics and social posts have their own form. */
 export const GENERAL_REQUEST_CHANNELS = ["Weekly email", "Text message", "Website", "Sunday announcement"] as const;
 
-export type DeskKind = "request" | "graphics" | "away";
+export type DeskKind = "request" | "graphics" | "away" | "supplies";
 
 /** One row on the Requests page, whatever kind of request it is. */
 export type DeskRow = {
@@ -31,6 +32,7 @@ export const KIND_LABEL: Record<DeskKind, string> = {
   request: "Email, text, web, or Sunday",
   graphics: "Graphics and social",
   away: "Time away",
+  supplies: "Office supplies",
 };
 
 const FINISHED = ["Done", "Declined", "Withdrawn", "Denied"];
@@ -41,6 +43,10 @@ function finished(status: string): boolean {
 
 export function waitingOnRequest(person: StaffMember, row: DeskRequest): boolean {
   if (finished(row.status)) return false;
+  if (isSupplyOrder(row)) {
+    if (!["New", "Ordered"].includes(row.status)) return false;
+    return row.assignedTo ? namesMatch(person.name, row.assignedTo) : isAdmin(person);
+  }
   if (isAdmin(person) && ["New", "In progress", "Changes requested", "Approved"].includes(row.status)) return true;
   return namesMatch(person.name, row.requestedBy) && row.status === "Ready for review";
 }
@@ -60,7 +66,7 @@ function handlerName(assignedTo: string, status: string): string {
 export function deskRows(requests: DeskRequest[], graphics: GraphicsRequest[], away: TimeAway[], today: Date): DeskRow[] {
   const rows: DeskRow[] = [
     ...requests.map((row) => ({
-      kind: "request" as const,
+      kind: isSupplyOrder(row) ? ("supplies" as const) : ("request" as const),
       id: row.id,
       title: row.title,
       href: `/requests/${row.id}`,
@@ -112,6 +118,7 @@ export function statusTone(status: string): "new" | "working" | "review" | "chan
     case "New":
       return "new";
     case "In progress":
+    case "Ordered":
       return "working";
     case "Ready for review":
     case "Pending":

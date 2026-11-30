@@ -304,7 +304,10 @@ export function createSeed(now = new Date()): HubData {
         acknowledgedOn: formatUsDate(today),
       },
     ],
-    settings: [{ key: "Graphics Owner", value: "Avery Quinn" }],
+    settings: [
+      { key: "Graphics Owner", value: "Avery Quinn" },
+      { key: "Office Supplies Owner", value: "Frankie Hale" },
+    ],
     graphicsRequests: [
       {
         id: "gfx_testimony",

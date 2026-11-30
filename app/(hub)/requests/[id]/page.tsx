@@ -5,7 +5,7 @@ import { Flash, OutLink, PageHeader } from "@/components/ui";
 import { StaffOptions } from "@/components/records";
 import { isAdmin } from "@/lib/domain/access";
 import { formatFriendly } from "@/lib/domain/dates";
-import { allowedRequestStatuses } from "@/lib/domain/permissions";
+import { allowedRequestStatuses, isSupplyOrder } from "@/lib/domain/permissions";
 import { requireStaff } from "@/lib/session";
 
 export const metadata = { title: "Request" };
@@ -25,10 +25,11 @@ export default async function RequestPage({
   const options = allowedRequestStatuses(staff, request);
   const admin = isAdmin(staff);
   const returnTo = `/requests/${request.id}`;
+  const supplies = isSupplyOrder(request);
 
   return (
     <>
-      <PageHeader kicker="Requests" title={request.title} lede={`${request.status} · asked by ${request.requestedBy}`} />
+      <PageHeader kicker={supplies ? "Office supplies" : "Requests"} title={request.title} lede={`${request.status} · asked by ${request.requestedBy}`} />
       <Flash error={query.error} notice={query.notice} />
       <p className="hint"><Link href="/requests">All requests</Link></p>
       <section className="card">
@@ -37,8 +38,8 @@ export default async function RequestPage({
           {request.assignedTo ? <span>Assigned to {request.assignedTo}</span> : <span>Not assigned</span>}
         </p>
         <p className="prose">{request.details}</p>
-        <p><strong>What&apos;s needed. </strong>{request.needed}</p>
-        {request.link ? <p><OutLink href={request.link}>Reference link</OutLink></p> : null}
+        {supplies ? null : <p><strong>What&apos;s needed. </strong>{request.needed}</p>}
+        {request.link ? <p><OutLink href={request.link}>{supplies ? "Where to buy it" : "Reference link"}</OutLink></p> : null}
         {request.draftLink ? <p><OutLink href={request.draftLink}>Draft</OutLink></p> : null}
         {options.length > 0 ? (
           <form action={updateRequestAction} className="stack-form">
@@ -52,9 +53,11 @@ export default async function RequestPage({
                     <StaffOptions staff={people} />
                   </select>
                 </label>
-                <label className="field">Draft link <span>https, required before review</span>
-                  <input name="draftLink" defaultValue={request.draftLink} placeholder="https://" />
-                </label>
+                {supplies ? null : (
+                  <label className="field">Draft link <span>https, required before review</span>
+                    <input name="draftLink" defaultValue={request.draftLink} placeholder="https://" />
+                  </label>
+                )}
               </>
             ) : null}
             <label className="field">Move it to
@@ -65,7 +68,11 @@ export default async function RequestPage({
                 ))}
               </select>
             </label>
-            <p className="hint">A new request waits on an admin. Ready for review waits on the person who asked. Their yes applies to the draft link that is saved.</p>
+            <p className="hint">
+              {supplies
+                ? "Mark it Ordered when the order is placed, and Done when it arrives. The person who asked gets an alert each time."
+                : "A new request waits on an admin. Ready for review waits on the person who asked. Their yes applies to the draft link that is saved."}
+            </p>
             <button className="btn btn-primary" type="submit">Save</button>
           </form>
         ) : (

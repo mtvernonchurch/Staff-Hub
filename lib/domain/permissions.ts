@@ -33,6 +33,7 @@ const REQUEST_STATUSES = [
   "Ready for review",
   "Changes requested",
   "Approved",
+  "Ordered",
   "Done",
   "Declined",
   "Withdrawn",
@@ -44,7 +45,33 @@ export function isRequestStatus(value: string): value is RequestStatus {
   return (REQUEST_STATUSES as readonly string[]).includes(value);
 }
 
-export function allowedRequestStatuses(actor: StaffMember, request: Pick<DeskRequest, "requestedBy" | "status">): RequestStatus[] {
+/** An office supply order: the hub keeps these on the Requests tab with "Office supplies" as what's needed. */
+export function isSupplyOrder(request: Partial<Pick<DeskRequest, "needed">>): boolean {
+  return (request.needed ?? "").trim() === "Office supplies";
+}
+
+/**
+ * Supply orders are simple: whoever has the order (or an admin) marks it
+ * Ordered, then Done when it arrives. The person who asked can withdraw it
+ * until it's ordered.
+ */
+function supplyStatuses(actor: StaffMember, request: Pick<DeskRequest, "requestedBy" | "status"> & Partial<Pick<DeskRequest, "assignedTo">>): RequestStatus[] {
+  const handler = isAdmin(actor) || (Boolean(request.assignedTo) && namesMatch(actor.name, request.assignedTo ?? ""));
+  const next = new Set<RequestStatus>();
+  if (handler && request.status === "New") {
+    next.add("Ordered");
+    next.add("Declined");
+  }
+  if (handler && request.status === "Ordered") next.add("Done");
+  if (namesMatch(actor.name, request.requestedBy) && request.status === "New") next.add("Withdrawn");
+  return [...next];
+}
+
+export function allowedRequestStatuses(
+  actor: StaffMember,
+  request: Pick<DeskRequest, "requestedBy" | "status"> & Partial<Pick<DeskRequest, "needed" | "assignedTo">>,
+): RequestStatus[] {
+  if (isSupplyOrder(request)) return supplyStatuses(actor, request);
   const mine = namesMatch(actor.name, request.requestedBy);
   const admin = isAdmin(actor);
   const next = new Set<RequestStatus>();

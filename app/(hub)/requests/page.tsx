@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { CalendarOff, Inbox, Megaphone, Palette, Settings } from "lucide-react";
+import { CalendarOff, Inbox, Megaphone, Package, Palette, Settings } from "lucide-react";
 import { createRequestAction } from "@/app/(hub)/actions";
-import { createGraphicsRequestAction, createTimeAwayAction, setGraphicsOwnerAction } from "@/app/(hub)/extra-actions";
+import { createGraphicsRequestAction, createTimeAwayAction, setGraphicsOwnerAction, setSupplyOwnerAction } from "@/app/(hub)/extra-actions";
 import { Heading } from "@/components/heading";
 import { NeededByField } from "@/components/needed-by-field";
 import { StaffOptions } from "@/components/records";
@@ -14,20 +14,21 @@ import { AWAY_KINDS, GRAPHICS_NEEDS, GRAPHICS_PLATFORMS } from "@/lib/domain/des
 import { namesMatch } from "@/lib/domain/people";
 import { GENERAL_REQUEST_CHANNELS, KIND_LABEL, deskRows, type DeskRow } from "@/lib/domain/request-desk";
 import { requireStaff } from "@/lib/session";
-import { graphicsOwner } from "@/lib/services/desk";
+import { graphicsOwner, supplyOwner } from "@/lib/services/desk";
 
 export const metadata = { title: "Requests" };
 
-type FormKind = "graphics" | "general" | "away";
+type FormKind = "graphics" | "general" | "supplies" | "away";
 
 const CHOICES: { kind: FormKind; label: string; hint: string; icon: typeof Palette }[] = [
   { kind: "graphics", label: "Graphics or social post", hint: "Graphic, slide, video, print, Facebook or Instagram", icon: Palette },
   { kind: "general", label: "Email, text, website, or Sunday", hint: "The Weekly, a text blast, a web update, an announcement", icon: Megaphone },
+  { kind: "supplies", label: "Office supplies", hint: "Paper, ink, cleaning, kitchen, anything the office orders", icon: Package },
   { kind: "away", label: "Time away", hint: "PTO, sick, personal, conference", icon: CalendarOff },
 ];
 
 function formKind(value: string | undefined): FormKind | null {
-  return value === "graphics" || value === "general" || value === "away" ? value : null;
+  return value === "graphics" || value === "general" || value === "supplies" || value === "away" ? value : null;
 }
 
 export default async function RequestsPage({
@@ -40,13 +41,14 @@ export default async function RequestsPage({
   const chosen = query.notice ? null : formKind(query.new);
   const { staff, store } = await requireStaff();
   const today = chicagoToday();
-  const [requests, graphics, away, people, ministries, owner] = await Promise.all([
+  const [requests, graphics, away, people, ministries, owner, suppliesOwner] = await Promise.all([
     store.listRequests(),
     store.listGraphicsRequests(),
     store.listTimeAway(),
     store.listStaff(),
     store.listMinistries(),
     graphicsOwner({ store }),
+    supplyOwner({ store }),
   ]);
   const rows = deskRows(requests, graphics, away, today);
   const waiting = rows.filter((row) => row.waitingOn(staff));
@@ -94,6 +96,7 @@ export default async function RequestsPage({
           </div>
           {chosen === "general" ? <GeneralForm /> : null}
           {chosen === "graphics" ? <GraphicsForm ministries={ministries} owner={owner} today={today} /> : null}
+          {chosen === "supplies" ? <SupplyForm owner={suppliesOwner} /> : null}
           {chosen === "away" ? <AwayForm people={people} /> : null}
         </section>
       ) : null}
@@ -126,6 +129,26 @@ export default async function RequestsPage({
             <input type="hidden" name="returnTo" value="/requests" />
             <label className="field">Graphics owner
               <select name="owner" defaultValue={owner}>
+                <StaffOptions staff={people} />
+              </select>
+            </label>
+            <button className="btn" type="submit">Save owner</button>
+          </form>
+        </section>
+      ) : null}
+
+      {isAdmin(staff) ? (
+        <section className="card" style={{ marginTop: 16 }}>
+          <Heading icon={Package}>Who gets office supply orders</Heading>
+          <p className="hint">
+            {suppliesOwner
+              ? `New office supply orders go to ${suppliesOwner}, and they get an alert.`
+              : "No one is set yet, so supply orders go to every admin. Pick the office assistant here."}
+          </p>
+          <form action={setSupplyOwnerAction} className="stack-form">
+            <input type="hidden" name="returnTo" value="/requests" />
+            <label className="field">Office supplies owner
+              <select name="owner" defaultValue={suppliesOwner}>
                 <StaffOptions staff={people} />
               </select>
             </label>
@@ -217,6 +240,23 @@ function GraphicsForm({ ministries, owner, today }: { ministries: Ministry[]; ow
       <label className="field">Description and copy<textarea name="description" required maxLength={2000} /></label>
       <label className="field">Links <span>optional, one https link per line</span><textarea name="links" placeholder="https://" /></label>
       <button className="btn btn-primary" type="submit">Send graphics request</button>
+    </form>
+  );
+}
+
+function SupplyForm({ owner }: { owner: string }) {
+  return (
+    <form action={createRequestAction} className="stack-form">
+      <input type="hidden" name="returnTo" value="/requests?new=supplies" />
+      <input type="hidden" name="channels" value="Office supplies" />
+      <p className="hint">{owner ? `This goes to ${owner}, who places office orders.` : "This goes to the admins."}</p>
+      <label className="field">What do you need<input name="title" required maxLength={200} placeholder="Copy paper and printer ink" /></label>
+      <label className="field">Items and how many
+        <textarea name="details" required maxLength={2000} placeholder="2 boxes copy paper. 1 black ink cartridge for the office printer." />
+      </label>
+      <label className="field">Needed by<input type="date" name="neededBy" required /></label>
+      <label className="field">Where to buy it <span>optional, https link</span><input name="link" placeholder="https://" /></label>
+      <button className="btn btn-primary" type="submit">Send order</button>
     </form>
   );
 }

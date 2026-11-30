@@ -60,7 +60,7 @@ If an earlier import is stuck, open the project → **Settings** → **Build and
 | Announcements | What the church or the staff need to hear |
 | Resources | Quick links, shared folders, and pinned files. Admins edit the program tiles here. The files stay in Drive |
 | Budgets | Ministry totals and staff cards. Sample numbers until BILL is connected. You only see amounts you are allowed to see |
-| Requests | One **Make a request** button: graphics or social, email/text/website/Sunday, or time away. Every request shows a status tag, who has it, and when it last changed |
+| Requests | One **Make a request** button: graphics or social, email/text/website/Sunday, office supplies, or time away. Every request shows a status tag, who has it, and when it last changed |
 | Alerts | The bell at the top. Each person turns on email, phone alerts, and the weekday morning summary |
 
 On a phone the navy menu moves to the top and scrolls sideways.
@@ -239,6 +239,10 @@ The token is a personal access token (HTTP Basic auth). It needs Calendar, Check
 
 Workflow cards on Home are the ones assigned to the signed-in email. Sample mode reads the **Workflow Cards** tab. `DATA_SOURCE_WORKFLOWS=pco` does not call Planning Center yet. The People API for that later step is `GET https://api.planningcenteronline.com/people/v2/workflows` and `GET https://api.planningcenteronline.com/people/v2/workflows/{workflow_id}/cards`.
 
+## Office supply orders
+
+Anyone can order office supplies from **Requests → Make a request → Office supplies**. The order goes to the person named in Hub Settings as **Office Supplies Owner** (set it on the Requests page as an admin). That person gets an alert, sees the order under **Needs you**, and moves it to **Ordered** and then **Done**; the person who asked hears about each step. Supply orders live on the Requests tab with `Office supplies` in the Needed column. If no owner is set, orders go to every admin.
+
 ## Turn on alerts
 
 Staff choose on the **Alerts** page (the bell at the top) whether they want email, phone alerts, and a weekday morning summary. Everything starts on. Nobody gets an alert about something they did themselves.
@@ -246,6 +250,8 @@ Staff choose on the **Alerts** page (the bell at the top) whether they want emai
 | Who | Hears about |
 | --- | --- |
 | Admins, or the person a request is assigned to | A new request, a new graphics request, the requester approving or asking for changes |
+| The office supplies owner (or admins if none is set) | A new office supply order |
+| The requester | Their supply order marked Ordered, then Done |
 | The requester | Their request changing status, a draft ready to review, a decline |
 | Admins | A new time away request |
 | The requester | Time away approved or denied |
