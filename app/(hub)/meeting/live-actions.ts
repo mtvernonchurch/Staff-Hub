@@ -35,7 +35,10 @@ async function asAdmin<T>(work: (deps: { store: Awaited<ReturnType<typeof requir
   }
 }
 
-export async function saveMeetingText(id: string, fields: { prayer?: string; wins?: string; notes?: string }): Promise<LiveResult<boolean>> {
+export async function saveMeetingText(
+  id: string,
+  fields: { prayer?: string; wins?: string; speaker?: string; host?: string; notes?: string },
+): Promise<LiveResult<boolean>> {
   return asAdmin(async (deps) => {
     await updateMeeting(deps, id, fields);
     return true;

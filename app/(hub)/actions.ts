@@ -102,7 +102,7 @@ export async function saveMeetingSectionAction(formData: FormData) {
     const { staff, store } = await requireStaff();
     const changes: Record<string, string> = {};
     if (
-      ["date", "title", "status", "attendees", "prayer", "wins", "lookahead", "care", "notes"].includes(section)
+      ["date", "title", "status", "attendees", "prayer", "wins", "speaker", "host", "lookahead", "care", "notes"].includes(section)
     ) {
       changes[section] = value;
     } else {
