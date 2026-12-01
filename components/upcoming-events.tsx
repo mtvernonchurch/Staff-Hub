@@ -32,10 +32,10 @@ export function UpcomingEventsCard({
       </div>
       <p className="hint">{note}</p>
       {groups.length === 0 ? <p className="empty">Nothing in this window.</p> : groups.map((group) => (
-        <section key={group.day}>
-          <h3>{formatFriendly(group.day)}</h3>
+        <section key={group.day} className="day-group">
+          <h3 className="day-label">{formatFriendly(group.day)}</h3>
           {group.events.map((event) => (
-            <article key={event.id} className="item">
+            <article key={event.id} className="item item-compact">
               <div>
                 <h3>{event.name}</h3>
                 <p className="meta">
