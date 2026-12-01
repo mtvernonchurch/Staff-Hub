@@ -554,3 +554,14 @@ summary:hover { border-color: var(--navy); }
 /* Two boxes side by side on wider screens (Meeting mode: Speaker and Host). */
 .pair-grid { display: grid; gap: 12px; }
 @media (min-width: 720px) { .pair-grid { grid-template-columns: 1fr 1fr; } }
+
+/* The week ahead: bold, all-caps dates with smaller details under each one. */
+.day-group + .day-group { margin-top: 12px; }
+.day-label {
+  font-size: 0.82rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em;
+  color: var(--navy); margin: 10px 0 2px; padding-bottom: 4px; border-bottom: 2px solid var(--line);
+}
+.item-compact { padding-top: 8px; padding-bottom: 8px; }
+.item-compact h3 { font-size: 0.85rem; font-weight: 600; }
+.item-compact .meta { font-size: 0.75rem; margin-top: 2px; }
+.item-compact .chip { font-size: 0.68rem; min-height: 20px; padding: 0 7px; }
