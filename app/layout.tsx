@@ -16,6 +16,9 @@ export const viewport: Viewport = {
   themeColor: "#04354b",
   width: "device-width",
   initialScale: 1,
+  // Lets the page see the iPhone's home bar and notch (env(safe-area-inset-*)),
+  // so the bottom bar and top bar can sit clear of them when the hub is opened from the Home Screen.
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
