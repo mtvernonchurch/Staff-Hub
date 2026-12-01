@@ -82,7 +82,7 @@ button { cursor: pointer; }
 .topbar {
   position: sticky; top: 0; z-index: 5;
   background: var(--navy); color: white;
-  padding: 12px 14px 10px;
+  padding: max(12px, calc(8px + env(safe-area-inset-top))) max(14px, env(safe-area-inset-right)) 10px max(14px, env(safe-area-inset-left));
   display: grid; gap: 10px;
 }
 .topbar .nav { overflow-x: auto; padding-bottom: 2px; }
@@ -367,7 +367,8 @@ summary:hover { border-color: var(--navy); }
   position: fixed; z-index: 30; left: 0; right: 0; bottom: 0;
   display: flex; gap: 2px; width: 100%;
   background: var(--navy); color: #e7f2ee; border-radius: 0;
-  padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+  /* Sits above the phone's home bar: at least 14px of lift, more where the phone reports a home bar. */
+  padding: 8px max(6px, env(safe-area-inset-right)) max(14px, calc(8px + env(safe-area-inset-bottom))) max(6px, env(safe-area-inset-left));
   box-shadow: 0 -4px 16px rgba(4, 53, 75, 0.14);
 }
 .dock a {
@@ -382,7 +383,7 @@ summary:hover { border-color: var(--navy); }
   .tab-badge { right: 2px; }
 }
 .dock a.is-active { background: var(--mint); color: var(--navy); }
-.main { padding-bottom: 104px; }
+.main { padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
 .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .topbar .btn { background: white; color: var(--navy); }
 /* Alerts and Sign out: small, quiet buttons in the top bar. */
@@ -422,7 +423,7 @@ summary:hover { border-color: var(--navy); }
 .month-event.source-group { color: #1d6b56; }
 .month-event.source-calendar { color: var(--navy); }
 @media (min-width: 720px) {
-  .main { padding: 32px 28px 104px; }
+  .main { padding: 32px 28px calc(112px + env(safe-area-inset-bottom)); }
   .tile-grid { grid-template-columns: repeat(4, 1fr); }
   .quick-grid, .folder-grid { grid-template-columns: 1fr 1fr; }
   .item { grid-template-columns: 1fr auto; align-items: center; }
