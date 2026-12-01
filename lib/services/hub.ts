@@ -195,6 +195,8 @@ export async function createMeeting(
     notesBy: deps.actor.name,
     prayer: "",
     wins: "",
+    speaker: "",
+    host: "",
     lookahead: "",
     care: "",
     notes: "",
@@ -204,7 +206,7 @@ export async function createMeeting(
 export async function updateMeeting(
   deps: Deps,
   id: string,
-  changes: Partial<Pick<MeetingFields, "date" | "title" | "status" | "attendees" | "prayer" | "wins" | "lookahead" | "care" | "notes">>,
+  changes: Partial<Pick<MeetingFields, "date" | "title" | "status" | "attendees" | "prayer" | "wins" | "speaker" | "host" | "lookahead" | "care" | "notes">>,
 ) {
   assertActive(deps.actor);
   if (!canManageRecords(deps.actor)) throw new HubError("Only an admin can edit the meeting.");
@@ -223,6 +225,8 @@ export async function updateMeeting(
   if (changes.attendees !== undefined) next.attendees = normalizeList(changes.attendees);
   if (changes.prayer !== undefined) next.prayer = limit(changes.prayer, 5000, "Prayer");
   if (changes.wins !== undefined) next.wins = limit(changes.wins, 5000, "Wins");
+  if (changes.speaker !== undefined) next.speaker = limit(changes.speaker, 1000, "Speaker");
+  if (changes.host !== undefined) next.host = limit(changes.host, 1000, "Host");
   if (changes.lookahead !== undefined) next.lookahead = limit(changes.lookahead, 5000, "Calendar look-ahead");
   if (changes.care !== undefined) next.care = limit(changes.care, 5000, "Care update");
   if (changes.notes !== undefined) {
@@ -239,6 +243,8 @@ type MeetingFields = {
   attendees: string;
   prayer: string;
   wins: string;
+  speaker: string;
+  host: string;
   lookahead: string;
   care: string;
   notes: string;
@@ -486,6 +492,8 @@ export async function ensureMondayMeeting(deps: Deps) {
     notesBy: deps.actor.name,
     prayer: "",
     wins: "",
+    speaker: "",
+    host: "",
     lookahead: "",
     care: "",
     notes: "",
@@ -509,6 +517,8 @@ export async function finishMeeting(deps: Deps, id: string) {
     meeting.prayer ? `Prayer: ${meeting.prayer}` : "",
     meeting.wins ? `Celebrations: ${meeting.wins}` : "",
     announcementRecap(announcements),
+    meeting.speaker ? `Speaker: ${meeting.speaker}` : "",
+    meeting.host ? `Host: ${meeting.host}` : "",
     careNotes.length
       ? `Care notes:\n${careNotes.map((note) => `- ${careActionLabel(note)} for ${note.person}${note.assignee ? ` (${note.assignee})` : ""}${note.done ? " — done" : ""}`).join("\n")}`
       : "",

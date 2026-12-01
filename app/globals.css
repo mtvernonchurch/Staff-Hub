@@ -547,3 +547,7 @@ summary:hover { border-color: var(--navy); }
   background: #e4eef5; color: #0b3a57; text-decoration: none;
 }
 .alerts-nudge svg { flex: none; margin-top: 3px; }
+
+/* Two boxes side by side on wider screens (Meeting mode: Speaker and Host). */
+.pair-grid { display: grid; gap: 12px; }
+@media (min-width: 720px) { .pair-grid { grid-template-columns: 1fr 1fr; } }

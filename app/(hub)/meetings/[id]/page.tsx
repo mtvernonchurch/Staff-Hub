@@ -67,6 +67,8 @@ export default async function MeetingPage({
         </div>
         <Section title="Prayer" section="prayer" value={meeting.prayer} canEdit={admin} meetingId={meeting.id} returnTo={returnTo} />
         <Section title="Wins" section="wins" value={meeting.wins} canEdit={admin} meetingId={meeting.id} returnTo={returnTo} />
+        <Section title="Speaker" section="speaker" value={meeting.speaker} canEdit={admin} meetingId={meeting.id} returnTo={returnTo} rows={2} />
+        <Section title="Host" section="host" value={meeting.host} canEdit={admin} meetingId={meeting.id} returnTo={returnTo} rows={2} />
         <Section title="Calendar look-ahead" section="lookahead" value={meeting.lookahead} canEdit={admin} meetingId={meeting.id} returnTo={returnTo} hint="Staff meeting, deadlines, days off, and office closures. Room booking stays in Planning Center." />
         <section className="card">
           <Heading icon={Users}>Ministry updates</Heading>

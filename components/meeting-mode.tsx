@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { ClipboardList, Heart, Megaphone, SquareCheck } from "lucide-react";
+import { ClipboardList, Heart, Megaphone, Mic, SquareCheck } from "lucide-react";
 import { Heading } from "@/components/heading";
 import {
   addLiveAction,
@@ -45,6 +45,8 @@ export function MeetingMode({
 }) {
   const [prayer, setPrayer] = useState(meeting.prayer);
   const [wins, setWins] = useState(meeting.wins);
+  const [speaker, setSpeaker] = useState(meeting.speaker);
+  const [host, setHost] = useState(meeting.host);
   const [notes, setNotes] = useState(meeting.notes);
   const [items, setItems] = useState(initialItems);
   const [announcements, setAnnouncements] = useState(initialAnnouncements);
@@ -191,6 +193,30 @@ export function MeetingMode({
               ))}
             </section>
           ))}
+      </section>
+
+      <section className="card">
+        <Heading icon={Mic}>Speaker and Host</Heading>
+        <div className="stack-form">
+          <div className="pair-grid">
+            <label className="field">Speaker
+              <textarea name="speaker" rows={3} value={speaker} onChange={(event) => setSpeaker(event.target.value)} />
+            </label>
+            <label className="field">Host
+              <textarea name="host" rows={3} value={host} onChange={(event) => setHost(event.target.value)} />
+            </label>
+          </div>
+          <button
+            className="btn"
+            type="button"
+            onClick={async () => {
+              const result = await saveMeetingText(meeting.id, { speaker, host });
+              remember(result.ok ? "Speaker and host saved." : "", result.ok, result.ok ? undefined : result.error);
+            }}
+          >
+            Save speaker and host
+          </button>
+        </div>
       </section>
 
       <section className="card">

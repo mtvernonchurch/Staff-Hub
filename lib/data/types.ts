@@ -16,6 +16,8 @@ export type Meeting = {
   notesBy: string;
   prayer: string;
   wins: string;
+  speaker: string;
+  host: string;
   lookahead: string;
   care: string;
   notes: string;

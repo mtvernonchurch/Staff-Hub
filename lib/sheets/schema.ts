@@ -75,6 +75,8 @@ export const COLUMNS = {
     "Calendar Look-ahead",
     "Care Update",
     "Notes",
+    "Speaker",
+    "Host",
   ],
   actionItems: ["Item ID", "Action", "Owner", "Due", "Status", "Meeting", "Update", "Created", "Completed On"],
   checklist: ["Check ID", "Meeting", "Order", "Area", "Owner", "What's Covered", "Ready", "Notes"],

@@ -8,7 +8,7 @@ Dates are text in `M/D/YYYY`. People are stored by name. Optional columns are ad
 
 | Tab | Required columns | Optional columns added by Meeting mode |
 | --- | --- | --- |
-| Meetings | Meeting ID, Date, Title, Status, Attendees, Notes By, Prayer Requests, Wins, Calendar Look-ahead, Care Update, Notes | |
+| Meetings | Meeting ID, Date, Title, Status, Attendees, Notes By, Prayer Requests, Wins, Calendar Look-ahead, Care Update, Notes, Speaker, Host | |
 | Action Items | Item ID, Action, Owner, Due, Status, Meeting, Update, Created, Completed On | Ministry |
 | Announcements | Announcement ID, Date, Event, Kind, Owner, Announced Where, Details, Link, Audience | Meeting, Ministry, Channels |
 | Calendar | Event ID, Date, Time, Event, Ministry, Location, Owner | |
@@ -34,7 +34,7 @@ Dates are text in `M/D/YYYY`. People are stored by name. Optional columns are ad
 
 Meeting mode uses the existing Meetings, Action Items, and Announcements tabs.
 
-- Prayer is **Prayer Requests**. Celebrations are **Wins**. Discussion is **Notes**.
+- Prayer is **Prayer Requests**. Celebrations are **Wins**. Discussion is **Notes**. **Speaker** and **Host** are the two boxes under Announcements in Meeting mode; the hub adds those columns the first time it reads the tab.
 - An action item's **Meeting** cell is the meeting id, so it also appears on that person's open items.
 - An announcement's **Meeting** cell is the meeting id. **Ministry** is the ministry name when one was chosen. **Channels** is one or more of Platform, The Weekly, and Social, separated by commas. The Weekly is the church's weekly email. Older rows that say Email are treated as The Weekly, and Socials is treated as Social. A blank Channels cell is unsorted. It is not treated as a platform announcement. The hub adds the Channels header the first time an announcement is saved with that field.
 - **Calendar** is the event list behind This Week, This Month, and the Communications Calendar: date, time, event, ministry, location, and owner. Admins add and edit those rows in Meeting mode. A later Planning Center or Google Calendar feed can replace this list. The hub adds the tab the first time it is opened if it is missing.

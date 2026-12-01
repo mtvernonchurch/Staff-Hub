@@ -56,6 +56,8 @@ export function meetingCells(meeting: Partial<Meeting>): Record<string, string> 
   if (meeting.notesBy !== undefined) cells["Notes By"] = meeting.notesBy;
   if (meeting.prayer !== undefined) cells["Prayer Requests"] = meeting.prayer;
   if (meeting.wins !== undefined) cells.Wins = meeting.wins;
+  if (meeting.speaker !== undefined) cells.Speaker = meeting.speaker;
+  if (meeting.host !== undefined) cells.Host = meeting.host;
   if (meeting.lookahead !== undefined) cells["Calendar Look-ahead"] = meeting.lookahead;
   if (meeting.care !== undefined) cells["Care Update"] = meeting.care;
   if (meeting.notes !== undefined) cells.Notes = meeting.notes;
@@ -74,6 +76,8 @@ export function toMeeting(record: Record<string, string>): Meeting | null {
     notesBy: cell(record, "Notes By"),
     prayer: cell(record, "Prayer Requests"),
     wins: cell(record, "Wins"),
+    speaker: cell(record, "Speaker"),
+    host: cell(record, "Host"),
     lookahead: cell(record, "Calendar Look-ahead"),
     care: cell(record, "Care Update"),
     notes: cell(record, "Notes"),
