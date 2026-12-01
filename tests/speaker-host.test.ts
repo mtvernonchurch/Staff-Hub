@@ -38,7 +38,9 @@ describe("speaker and host", () => {
     await updateMeeting({ store, actor: avery, today }, "mtg_monday", { speaker: "Pastor Mike", host: "Lauren" });
     const events: StaffChatEvent[] = [];
     await finishMeeting({ store, actor: avery, today, chat: { async notify(event) { events.push(event); } } }, "mtg_monday");
-    const recap = events[0].recap;
+    const event = events[0];
+    expect(event.type).toBe("meeting.finished");
+    const recap = event.type === "meeting.finished" ? event.recap : "";
     expect(recap).toContain("Speaker: Pastor Mike");
     expect(recap).toContain("Host: Lauren");
     expect(recap.indexOf("Speaker:")).toBeGreaterThan(recap.indexOf("Platform"));
