@@ -47,7 +47,7 @@ export function Shell({
             </form>
           ) : null}
           <Link className="btn btn-small btn-icon" href="/notifications">
-            <Bell aria-hidden size={16} />
+            <Bell aria-hidden size={13} />
             <span>Alerts</span>
           </Link>
           <form action={signOutAction}>
