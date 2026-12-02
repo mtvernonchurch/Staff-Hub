@@ -81,11 +81,12 @@ button { cursor: pointer; }
   font-weight: 700; flex: none;
 }
 .person small { display: block; color: #c9ddd6; }
+/* Top bar: one slim row (Staff Hub pill on the left; Make a request, Alerts and the account menu on the right). */
 .topbar {
-  position: sticky; top: 0; z-index: 5;
+  position: sticky; top: 0; z-index: 25;
   background: var(--navy); color: white;
-  padding: max(12px, calc(8px + env(safe-area-inset-top))) max(14px, env(safe-area-inset-right)) 10px max(14px, env(safe-area-inset-left));
-  display: grid; gap: 10px;
+  padding: max(8px, calc(4px + env(safe-area-inset-top))) max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left));
+  min-height: 56px;
 }
 .topbar .nav { overflow-x: auto; padding-bottom: 2px; }
 .topbar .nav-link { white-space: nowrap; }
@@ -368,13 +369,13 @@ summary:hover { border-color: var(--navy); }
 .dock {
   position: fixed; z-index: 30; left: 0; right: 0; bottom: 0;
   display: flex; gap: 2px; width: 100%;
-  background: var(--navy); color: #e7f2ee; border-radius: 0;
+  background: white; color: var(--navy); border-radius: 0; border-top: 1px solid var(--line);
   /* Sits above the phone's home bar: at least 14px of lift, more where the phone reports a home bar. */
   padding: 8px max(6px, env(safe-area-inset-right)) max(14px, calc(8px + env(safe-area-inset-bottom))) max(6px, env(safe-area-inset-left));
-  box-shadow: 0 -4px 16px rgba(4, 53, 75, 0.14);
+  box-shadow: 0 -6px 20px rgba(4, 53, 75, 0.06);
 }
 .dock a {
-  position: relative; color: #d7e5e0; text-decoration: none;
+  position: relative; color: #3d4a52; text-decoration: none;
   display: grid; justify-items: center; align-content: center; gap: 2px;
   flex: 1 1 0; min-width: 0; min-height: 52px; padding: 6px 2px; border-radius: var(--radius-inner);
   font-size: 0.62rem; font-weight: 700; white-space: nowrap;
@@ -384,9 +385,52 @@ summary:hover { border-color: var(--navy); }
   .dock a { font-size: 0.58rem; }
   .tab-badge { right: 2px; }
 }
-.dock a.is-active { background: var(--mint); color: var(--navy); }
+.dock a.is-active { background: var(--card); color: var(--navy-2); }
+.dock a:hover:not(.is-active) { background: #f7f4ee; }
 .main { padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
 .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.org-pill {
+  display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 60vw;
+  padding: 5px 14px 5px 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.1);
+  color: white; text-decoration: none; font-weight: 650; font-size: 0.95rem;
+}
+.org-pill:hover { background: rgba(255, 255, 255, 0.16); }
+.org-logo { width: 26px; height: 26px; flex: none; display: block; }
+.org-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.top-actions { display: flex; align-items: center; gap: 6px; flex: none; }
+.icon-btn {
+  width: 40px; height: 40px; border-radius: 999px; display: grid; place-items: center;
+  color: white; text-decoration: none; background: transparent;
+}
+.icon-btn:hover { background: rgba(255, 255, 255, 0.12); }
+.icon-btn-primary { background: white; color: var(--navy); }
+.icon-btn-primary:hover { background: #e9f2f0; }
+/* The account menu is a <details>; undo the general dropdown look (margins, border, chevron). */
+.account { position: relative; margin: 0; }
+.account > summary.avatar-btn {
+  list-style: none; margin: 0; padding: 0; border: 0; min-height: 0;
+  width: 40px; height: 40px; border-radius: 999px; display: grid; place-items: center; cursor: pointer;
+  background: rgba(255, 255, 255, 0.14); color: var(--mint); font-weight: 800; font-size: 0.85rem; letter-spacing: 0.02em;
+}
+.account > summary.avatar-btn::after { content: none; display: none; }
+.account > summary::-webkit-details-marker { display: none; }
+.account[open] > summary.avatar-btn { background: var(--mint); color: var(--navy); margin: 0; }
+.account-menu {
+  position: absolute; right: 0; top: calc(100% + 8px); z-index: 40; min-width: 230px;
+  background: white; color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius);
+  box-shadow: 0 16px 40px rgba(4, 53, 75, 0.18); padding: 6px; display: grid; gap: 2px;
+}
+.account-who { padding: 8px 10px 10px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+.account-who strong { display: block; color: var(--navy); }
+.account-who span { display: block; color: var(--muted); font-size: 0.8rem; }
+.account-item {
+  display: flex; align-items: center; width: 100%; min-height: 40px; padding: 8px 10px;
+  border: 0; border-radius: var(--radius-inner); background: transparent; color: var(--navy);
+  font-weight: 650; text-decoration: none; text-align: left;
+}
+.account-item:hover { background: var(--card); }
+.account-preview { display: grid; gap: 6px; padding: 4px 10px 10px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+.account-preview select { width: 100%; }
 .topbar .btn { background: white; color: var(--navy); }
 /* Alerts and Sign out: small, quiet buttons in the top bar. */
 .topbar .btn-small { min-height: 30px; padding: 4px 10px; font-size: 0.75rem; border-radius: 999px; }
@@ -459,6 +503,8 @@ summary:hover { border-color: var(--navy); }
     gap: 6px;
     justify-content: flex-start;
     box-shadow: none;
+    border-top: 0;
+    border-right: 1px solid var(--line);
   }
   .dock a { flex: none; width: 100%; min-width: 0; border-radius: var(--radius-inner); font-size: 0.72rem; }
   .main {
@@ -576,3 +622,4 @@ summary:hover { border-color: var(--navy); }
 .svc-table tbody th { font-weight: 650; }
 .svc-table tfoot th, .svc-table tfoot td { font-weight: 800; color: var(--navy); border-bottom: 0; }
 .svc-table .muted { color: var(--muted); font-weight: 600; font-size: 0.8rem; }
+.account-menu .btn { background: var(--paper-deep); color: var(--navy); }
