@@ -1,4 +1,4 @@
-import type { CalendarSource, CountSource, PcoDocument, PcoRef, PcoResource, RecentAttendance, SundayAttendance, SundayCount, UpcomingEvent } from "@/lib/pco/types";
+import type { CalendarSource, PcoDocument, PcoRef, PcoResource, RecentAttendance, ServiceAttendance, SundayAttendance, UpcomingEvent } from "@/lib/pco/types";
 import { addUtcDays, chicagoToday, formatUsDate } from "@/lib/domain/dates";
 
 export function chicagoTime(iso: string): string {
@@ -27,11 +27,6 @@ function related(resource: PcoResource | undefined, name: string): { type: strin
   return { type: ref.type ?? "", id: String(ref.id) };
 }
 
-function relatedAll(resource: PcoResource | undefined, name: string): { type: string; id: string }[] {
-  return refsOf(resource?.relationships?.[name]?.data)
-    .filter((item) => item?.id)
-    .map((item) => ({ type: item.type ?? "", id: String(item.id) }));
-}
 
 function indexIncluded(docs: PcoDocument[]): Map<string, PcoResource> {
   const index = new Map<string, PcoResource>();
@@ -242,11 +237,6 @@ export function isSundayServicesName(name: string): boolean {
   return /sunday services?/i.test(name);
 }
 
-/** A separate kids event, not the Sunday Services event kids rooms live on. */
-export function isKidsEventName(name: string): boolean {
-  return /mv\s*kids|kid\s*zone|kidzone|discovery\s*zone|children/i.test(name);
-}
-
 function numberAttr(resource: PcoResource | undefined, name: string): number | null {
   const value = resource?.attributes?.[name];
   if (typeof value === "number" && Number.isFinite(value)) return value;
@@ -262,161 +252,84 @@ function sundayKey(instant: Date): string | null {
 
 function lookup(index: Map<string, PcoResource>, ref: { type: string; id: string } | null): PcoResource | undefined {
   if (!ref) return undefined;
-  return index.get(`${ref.type || "EventTime"}:${ref.id}`) ?? index.get(`EventTime:${ref.id}`) ?? index.get(`Location:${ref.id}`) ?? index.get(`AttendanceType:${ref.id}`);
+  return index.get(`${ref.type || "EventTime"}:${ref.id}`) ?? index.get(`EventTime:${ref.id}`) ?? index.get(`AttendanceType:${ref.id}`);
 }
 
-export function kidLocationIds(locations: PcoDocument[]): Set<string> {
-  const index = indexIncluded(locations);
-  const ids = new Set<string>();
-  for (const doc of locations) {
-    for (const row of doc.data ?? []) {
-      if (row.type && row.type !== "Location") continue;
-      if (!row.id) continue;
-      const name = attr(row, "name");
-      if (/volunteer/i.test(name) || attr(row, "child_or_adult").toUpperCase() === "A") continue;
-      const parent = lookup(index, related(row, "parent"));
-      const folder = attr(parent, "name");
-      if (/discovery|kid\s*zone|kidzone|mv\s*kids/i.test(folder)) ids.add(String(row.id));
-    }
-  }
-  return ids;
-}
-
-type Bucket = { total: number; headcount: number; checkIns: number };
-
-function blankBuckets(sundays: string[]): Map<string, { worship: Bucket; kids: Bucket }> {
-  return new Map(sundays.map((sunday) => [sunday, {
-    worship: { total: 0, headcount: 0, checkIns: 0 },
-    kids: { total: 0, headcount: 0, checkIns: 0 },
-  }]));
-}
-
-function add(bucket: Bucket, total: number, source: "headcount" | "check-ins") {
-  bucket.total += total;
-  if (source === "headcount") bucket.headcount += total;
-  else bucket.checkIns += total;
-}
-
-function sourceOf(bucket: Bucket): CountSource {
-  if (bucket.checkIns > 0 && bucket.headcount > 0) return "mixed";
-  if (bucket.checkIns > 0) return "check-ins";
-  return "headcount";
-}
-
-function toCount(bucket: Bucket, kids: boolean): SundayCount {
-  return { total: bucket.total, source: kids ? "check-ins" : sourceOf(bucket) };
+function sundayFrom(sunday: string, services: ServiceAttendance[]): SundayAttendance {
+  const entered = services.filter((service) => service.worship !== null);
+  return {
+    sunday,
+    services,
+    worship: entered.length > 0 ? entered.reduce((sum, service) => sum + (service.worship ?? 0), 0) : null,
+    worshipMissing: services.length - entered.length,
+    kids: services.reduce((sum, service) => sum + service.kids, 0),
+    volunteers: services.reduce((sum, service) => sum + service.volunteers, 0),
+  };
 }
 
 /**
- * Worship comes from Worship headcounts on Sunday Services.
- * A service with no Worship headcount uses that event time's check-in total instead.
- * Kids are check-ins in Discovery Zone and KidZone rooms, plus any separate kids event that meets on Sunday.
+ * Sunday attendance, tied to the Sunday Services check-in event and nothing else.
+ * - Worship is the Worship headcount someone enters for each service. A service
+ *   without one stays "not entered yet"; check-ins never stand in for it.
+ * - Kids and volunteers are Planning Center's own check-in counts for each
+ *   service time: regulars plus guests, and volunteers.
  */
 export function mapSundayAttendance(
   headcounts: PcoDocument[],
   events: PcoDocument[],
   eventTimes: PcoDocument[],
-  locations: PcoDocument[],
-  checkIns: PcoDocument[],
   today: Date,
   weeks = 6,
 ): RecentAttendance {
-  const index = indexIncluded([...headcounts, ...events, ...eventTimes, ...locations, ...checkIns]);
-  const names = new Map<string, string>();
+  const index = indexIncluded([...headcounts, ...events, ...eventTimes]);
+  const sundayEvents = new Map<string, string>();
   for (const row of index.values()) {
-    if (row.type === "Event" && row.id) names.set(String(row.id), attr(row, "name") || "Check-Ins event");
+    if (row.type === "Event" && row.id && isSundayServicesName(attr(row, "name"))) sundayEvents.set(String(row.id), attr(row, "name"));
   }
-  const coming = comingSunday(today);
-  const sundayList = Array.from({ length: weeks }, (_, index) => formatUsDate(addUtcDays(coming, -7 * (weeks - 1 - index))));
-  const allowed = new Set(sundayList);
-  const buckets = blankBuckets(sundayList);
-  const worshipByTime = new Map<string, { total: number; present: boolean }>();
 
+  const worshipByTime = new Map<string, number>();
   for (const doc of headcounts) {
     for (const row of doc.data ?? []) {
       if (row.type && row.type !== "Headcount") continue;
-      const typeRef = related(row, "attendance_type");
-      const typeName = attr(lookup(index, typeRef), "name");
-      if (!/^worship$/i.test(typeName)) continue;
+      const typeName = attr(lookup(index, related(row, "attendance_type")), "name");
+      if (!/^worship$/i.test(typeName.trim())) continue;
       const timeRef = related(row, "event_time");
       if (!timeRef) continue;
-      const total = numberAttr(row, "total") ?? 0;
-      const current = worshipByTime.get(timeRef.id) ?? { total: 0, present: false };
-      current.total += total;
-      current.present = true;
-      worshipByTime.set(timeRef.id, current);
+      worshipByTime.set(timeRef.id, (worshipByTime.get(timeRef.id) ?? 0) + (numberAttr(row, "total") ?? 0));
     }
   }
 
-  const times: PcoResource[] = [];
-  const seenTimes = new Set<string>();
-  for (const row of index.values()) {
-    if (row.type !== "EventTime" || !row.id || seenTimes.has(String(row.id))) continue;
-    seenTimes.add(String(row.id));
-    times.push(row);
-  }
-
-  for (const time of times) {
+  const coming = comingSunday(today);
+  const sundayList = Array.from({ length: weeks }, (_, offset) => formatUsDate(addUtcDays(coming, -7 * (weeks - 1 - offset))));
+  const services = new Map<string, ServiceAttendance[]>(sundayList.map((sunday) => [sunday, []]));
+  const seen = new Set<string>();
+  for (const time of index.values()) {
+    if (time.type !== "EventTime" || !time.id || seen.has(String(time.id))) continue;
+    seen.add(String(time.id));
+    const eventRef = related(time, "event");
+    if (!eventRef || !sundayEvents.has(eventRef.id)) continue;
     const startsAt = attr(time, "starts_at");
     const when = new Date(startsAt);
     if (!startsAt || Number.isNaN(when.getTime())) continue;
     const sunday = sundayKey(when);
-    if (!sunday || !allowed.has(sunday)) continue;
-    const eventRef = related(time, "event");
-    const name = names.get(eventRef?.id ?? "") || attr(lookup(index, eventRef), "name");
-    const row = buckets.get(sunday);
-    if (!row || !time.id) continue;
-    if (isSundayServicesName(name)) {
-      const headcount = worshipByTime.get(String(time.id));
-      if (headcount?.present) add(row.worship, headcount.total, "headcount");
-      else {
-        const total = numberAttr(time, "total_count");
-        if (total != null) add(row.worship, total, "check-ins");
-      }
-      continue;
-    }
-    if (!isKidsEventName(name)) continue;
-    const regular = numberAttr(time, "regular_count");
-    const guests = numberAttr(time, "guest_count");
-    const volunteers = numberAttr(time, "volunteer_count");
-    const kids = regular != null || guests != null
-      ? (regular ?? 0) + (guests ?? 0)
-      : numberAttr(time, "total_count") != null
-        ? Math.max(0, (numberAttr(time, "total_count") ?? 0) - (volunteers ?? 0))
-        : null;
-    if (kids != null) add(row.kids, kids, "check-ins");
+    const list = sunday ? services.get(sunday) : undefined;
+    if (!list) continue;
+    const id = String(time.id);
+    list.push({
+      eventTimeId: id,
+      startsAt,
+      label: chicagoTime(startsAt),
+      worship: worshipByTime.has(id) ? worshipByTime.get(id)! : null,
+      kids: (numberAttr(time, "regular_count") ?? 0) + (numberAttr(time, "guest_count") ?? 0),
+      volunteers: numberAttr(time, "volunteer_count") ?? 0,
+    });
   }
 
-  const kidRooms = kidLocationIds(locations);
-  for (const doc of checkIns) {
-    for (const row of doc.data ?? []) {
-      if (row.type && row.type !== "CheckIn") continue;
-      if (/volunteer/i.test(attr(row, "kind"))) continue;
-      const times = relatedAll(row, "check_in_times");
-      for (const timeRef of times) {
-        const time = lookup(index, timeRef.type ? timeRef : { type: "CheckInTime", id: timeRef.id });
-        const checkInTime = time?.type === "CheckInTime" || !time?.type ? time : undefined;
-        const located = related(checkInTime, "location");
-        if (located && !kidRooms.has(located.id)) continue;
-        if (!located && kidRooms.size > 0) continue;
-        const eventTimeRef = related(checkInTime, "event_time");
-        const eventTime = lookup(index, eventTimeRef);
-        const startsAt = attr(eventTime, "starts_at");
-        const when = new Date(startsAt);
-        if (!startsAt || Number.isNaN(when.getTime())) continue;
-        const sunday = sundayKey(when);
-        const bucket = sunday ? buckets.get(sunday) : undefined;
-        if (!bucket) continue;
-        add(bucket.kids, 1, "check-ins");
-      }
-    }
-  }
-
-  const sundays: SundayAttendance[] = sundayList.map((sunday) => {
-    const bucket = buckets.get(sunday)!;
-    return { sunday, worship: toCount(bucket.worship, false), kids: toCount(bucket.kids, true) };
-  });
+  const sundays = sundayList.map((sunday) =>
+    sundayFrom(sunday, [...(services.get(sunday) ?? [])].sort((a, b) => a.startsAt.localeCompare(b.startsAt))),
+  );
   return {
+    eventName: [...sundayEvents.values()][0] ?? "Sunday Services",
     coming: sundays.at(-1)!,
     last: sundays.at(-2) ?? sundays.at(-1)!,
     sundays,
