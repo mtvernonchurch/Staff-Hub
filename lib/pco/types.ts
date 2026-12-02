@@ -27,18 +27,35 @@ export type UpcomingEvent = {
   source: CalendarSource;
 };
 
-export type CountSource = "headcount" | "check-ins" | "mixed";
+/** One service (a check-in time of Sunday Services | All Campus) in Planning Center Check-Ins. */
+export type ServiceAttendance = {
+  eventTimeId: string;
+  startsAt: string;
+  /** The service time in Columbus, like "9:00 AM". */
+  label: string;
+  /** The Worship headcount for this service, or null until someone enters it in Planning Center. */
+  worship: number | null;
+  /** People checked in as regulars or guests (the kids rooms), not volunteers. */
+  kids: number;
+  /** People checked in as volunteers. */
+  volunteers: number;
+};
 
-export type SundayCount = { total: number; source: CountSource };
-
-/** Worship and kids for one Sunday. */
+/** Worship, kids and volunteers for one Sunday, service by service. */
 export type SundayAttendance = {
   sunday: string;
-  worship: SundayCount;
-  kids: SundayCount;
+  services: ServiceAttendance[];
+  /** The Worship headcounts entered so far, added up; null when none are entered. */
+  worship: number | null;
+  /** How many services have no Worship headcount yet. */
+  worshipMissing: number;
+  kids: number;
+  volunteers: number;
 };
 
 export type RecentAttendance = {
+  /** The Check-Ins event the numbers come from, like "Sunday Services | All Campus". */
+  eventName: string;
   coming: SundayAttendance;
   last: SundayAttendance;
   sundays: SundayAttendance[];

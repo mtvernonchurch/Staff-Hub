@@ -33,12 +33,30 @@ export function sampleRooms(): string[] {
 
 export function sampleAttendance(today: Date): RecentAttendance {
   const coming = comingSunday(today);
-  const worship = [180, 190, 176, 188, 200, 210];
-  const kids = [40, 42, 38, 44, 41, 36];
-  const sundays: SundayAttendance[] = worship.map((total, index) => ({
-    sunday: formatUsDate(addUtcDays(coming, -7 * (worship.length - 1 - index))),
-    worship: { total, source: index === 4 ? "check-ins" : "headcount" },
-    kids: { total: kids[index] ?? 0, source: "check-ins" },
-  }));
-  return { coming: sundays[5]!, last: sundays[4]!, sundays };
+  // [9:00 worship, 11:00 worship, 9:00 kids, 11:00 kids, 9:00 volunteers, 11:00 volunteers]; null = headcount not entered yet
+  const weeks: [number | null, number | null, number, number, number, number][] = [
+    [190, 96, 52, 18, 33, 16],
+    [198, 104, 55, 21, 35, 18],
+    [186, 92, 50, 19, 30, 17],
+    [204, 88, 57, 20, 34, 18],
+    [null, null, 54, 13, 41, 28],
+    [null, null, 0, 0, 0, 0],
+  ];
+  const sundays: SundayAttendance[] = weeks.map(([w9, w11, k9, k11, v9, v11], index) => {
+    const day = addUtcDays(coming, -7 * (weeks.length - 1 - index));
+    const services = [
+      { eventTimeId: `sample-${index}-9`, startsAt: `${day.toISOString().slice(0, 10)}T15:00:00Z`, label: "9:00 AM", worship: w9, kids: k9, volunteers: v9 },
+      { eventTimeId: `sample-${index}-11`, startsAt: `${day.toISOString().slice(0, 10)}T17:00:00Z`, label: "11:00 AM", worship: w11, kids: k11, volunteers: v11 },
+    ];
+    const entered = services.filter((service) => service.worship !== null);
+    return {
+      sunday: formatUsDate(day),
+      services,
+      worship: entered.length ? entered.reduce((sum, service) => sum + (service.worship ?? 0), 0) : null,
+      worshipMissing: services.length - entered.length,
+      kids: k9 + k11,
+      volunteers: v9 + v11,
+    };
+  });
+  return { eventName: "Sunday Services | All Campus", coming: sundays[5]!, last: sundays[4]!, sundays };
 }

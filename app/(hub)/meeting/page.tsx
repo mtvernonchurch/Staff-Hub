@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ClipboardList } from "lucide-react";
-import { AttendanceCard } from "@/components/attendance-card";
+import { LastSundayCard } from "@/components/recent-attendance";
 import { MeetingMode } from "@/components/meeting-mode";
 import { PageHeader } from "@/components/ui";
 import { isAdmin } from "@/lib/domain/access";
@@ -11,6 +11,7 @@ import { isFrameworkError } from "@/lib/framework";
 import { HubError } from "@/lib/hub-error";
 import { requireStaff } from "@/lib/session";
 import { ensureMondayMeeting } from "@/lib/services/hub";
+import { loadRecentAttendance } from "@/lib/pco/load";
 
 export const metadata = { title: "Meeting mode" };
 
@@ -25,7 +26,8 @@ export default async function MeetingModePage() {
     const message = error instanceof HubError ? error.message : "Meeting mode could not open this week's staff meeting.";
     return <p className="banner banner-error" role="alert">{message}</p>;
   }
-  const [itemList, announcementList, care, peopleList, ministryList, calendar, checks, counts] = await Promise.all([
+  const today = chicagoToday();
+  const [itemList, announcementList, care, peopleList, ministryList, calendar, checks, sunday] = await Promise.all([
     loadList(() => store.listActionItems(), "action items"),
     loadList(() => store.listAnnouncements(), "announcements"),
     loadList(() => store.listCareNotes(), "care notes"),
@@ -33,7 +35,7 @@ export default async function MeetingModePage() {
     loadList(() => store.listMinistries(), "ministries"),
     loadList(() => sheetCalendarSource(store).listEvents(), "the calendar"),
     loadList(() => store.listCalendarChecks(), "calendar checks"),
-    loadList(() => store.listAttendance(), "attendance"),
+    loadRecentAttendance(today),
   ]);
   const items = itemList.rows;
   const announcements = announcementList.rows;
@@ -42,9 +44,7 @@ export default async function MeetingModePage() {
   const ministries = ministryList.rows;
   const calendarEvents = calendar.rows;
   const calendarChecks = checks.rows;
-  const attendance = counts.rows;
-  const notices = [itemList.error, announcementList.error, care.error, peopleList.error, ministryList.error, calendar.error, checks.error, counts.error].filter(Boolean);
-  const today = chicagoToday();
+  const notices = [itemList.error, announcementList.error, care.error, peopleList.error, ministryList.error, calendar.error, checks.error, sunday.ok ? "" : sunday.message].filter(Boolean);
   const meetingNotes = careNotes.filter((note) => note.meetingId === meeting.id);
   const linked = new Set(meetingNotes.map((note) => note.actionItemId).filter(Boolean));
 
@@ -58,7 +58,7 @@ export default async function MeetingModePage() {
       />
       <p className="hint"><Link href="/meetings">All meetings</Link></p>
       {notices.map((notice) => <p key={notice} className="banner banner-error" role="alert">{notice}</p>)}
-      <AttendanceCard rows={attendance} today={today} editable returnTo="/meeting" />
+      {sunday.ok ? <LastSundayCard attendance={sunday.data} sample={sunday.sample} /> : null}
       <MeetingMode
         meeting={meeting}
         initialItems={items.filter((item) => item.meetingId === meeting.id && !linked.has(item.id))}

@@ -1,9 +1,9 @@
 import { resolveDataMode } from "@/lib/config";
 import { addUtcDays } from "@/lib/domain/dates";
 import { pcoList, type PcoDeps } from "@/lib/pco/client";
-import { eventIdsOnFeeds, eventsWithinDays, groupsFeedIds, isSundayServicesName, kidLocationIds, mapEventInstances, mapGroupEvents, mapRoomBookings, mapRoomNames, mapSundayAttendance } from "@/lib/pco/map";
+import { eventIdsOnFeeds, eventsWithinDays, groupsFeedIds, mapEventInstances, mapGroupEvents, mapRoomBookings, mapRoomNames, mapSundayAttendance } from "@/lib/pco/map";
 import { sampleAttendance, sampleRooms, sampleUpcomingEvents } from "@/lib/pco/sample";
-import type { CalendarSource, PcoDocument, RecentAttendance, UpcomingEvent } from "@/lib/pco/types";
+import type { CalendarSource, RecentAttendance, UpcomingEvent } from "@/lib/pco/types";
 
 type Env = Record<string, string | undefined>;
 
@@ -170,64 +170,35 @@ export async function loadMonthCalendar(today: Date, env: Env = process.env, dep
   return loadCalendarWindow(today, start, end, ["event", "room", "group"], env, deps);
 }
 
-function eventName(row: { attributes?: Record<string, unknown> }): string {
-  const value = row.attributes?.name;
-  return value == null ? "" : String(value);
-}
-
-function sundayServiceIds(docs: PcoDocument[]): string[] {
-  const ids: string[] = [];
-  for (const doc of docs) {
-    for (const row of doc.data ?? []) {
-      if (row.id && /^[0-9]+$/.test(String(row.id)) && isSundayServicesName(eventName(row))) ids.push(String(row.id));
-    }
-  }
-  return ids;
-}
-
+/**
+ * Worship headcounts, the Check-Ins events (to find Sunday Services by name),
+ * and recent check-in times with Planning Center's own counts. Check-in times
+ * come newest first, so the recent Sundays are always on the first pages.
+ */
 async function fetchRecentAttendance(today: Date, deps: PcoDeps): Promise<RecentAttendance> {
   const since = addUtcDays(today, -70).toISOString();
   const until = addUtcDays(today, 14).toISOString();
-  const headcountsP = pcoList("/check-ins/v2/headcounts", {
-    include: "event_time,attendance_type",
-    order: "created_at",
-    per_page: "100",
-    "where[created_at][gte]": since,
-  }, deps);
-  const eventsP = pcoList("/check-ins/v2/events", {
-    filter: "not_archived",
-    per_page: "100",
-    order: "name",
-  }, deps);
-  const eventTimesP = pcoList("/check-ins/v2/event_times", {
-    include: "event",
-    order: "starts_at",
-    per_page: "100",
-    "where[starts_at][gte]": since,
-    "where[starts_at][lte]": until,
-  }, deps);
-  const locationsP = eventsP.then((events) => Promise.all(sundayServiceIds(events).map((id) => pcoList(`/check-ins/v2/events/${id}/locations`, {
-    include: "parent",
-    per_page: "100",
-  }, deps))).then((docs) => docs.flat()));
-  const checkInsP = locationsP.then((locationDocs) => Promise.all([...kidLocationIds(locationDocs)].map((id) => {
-    if (!/^[0-9]+$/.test(id)) return Promise.resolve([] as PcoDocument[]);
-    return pcoList(`/check-ins/v2/locations/${id}/check_ins`, {
-      include: "check_in_times",
-      order: "created_at",
+  const [headcounts, events, eventTimes] = await Promise.all([
+    pcoList("/check-ins/v2/headcounts", {
+      include: "event_time,attendance_type",
+      order: "-created_at",
       per_page: "100",
       "where[created_at][gte]": since,
-      "fields[CheckIn]": "kind,created_at",
-    }, deps, 15);
-  })).then((docs) => docs.flat()));
-  const [headcounts, events, eventTimes, locationDocs, checkIns] = await Promise.all([
-    headcountsP,
-    eventsP,
-    eventTimesP,
-    locationsP,
-    checkInsP,
+    }, deps),
+    pcoList("/check-ins/v2/events", {
+      filter: "not_archived",
+      per_page: "100",
+      order: "name",
+    }, deps),
+    pcoList("/check-ins/v2/event_times", {
+      include: "event",
+      order: "-starts_at",
+      per_page: "100",
+      "where[starts_at][gte]": since,
+      "where[starts_at][lte]": until,
+    }, deps),
   ]);
-  return mapSundayAttendance(headcounts, events, eventTimes, locationDocs, checkIns, today);
+  return mapSundayAttendance(headcounts, events, eventTimes, today);
 }
 
 export async function loadRecentAttendance(today: Date, env: Env = process.env, deps?: PcoDeps): Promise<LoadResult<RecentAttendance>> {

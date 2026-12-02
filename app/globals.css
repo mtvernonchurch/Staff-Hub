@@ -567,3 +567,12 @@ summary:hover { border-color: var(--navy); }
 .item-compact h3 { font-size: 0.85rem; font-weight: 600; }
 .item-compact .meta { font-size: 0.75rem; margin-top: 2px; }
 .item-compact .chip { font-size: 0.68rem; min-height: 20px; padding: 0 7px; }
+
+/* Meeting mode: last Sunday by service, from Planning Center. */
+.svc-table { width: 100%; border-collapse: collapse; margin: 6px 0 8px; font-size: 0.9rem; }
+.svc-table th, .svc-table td { text-align: right; padding: 7px 6px; border-bottom: 1px solid var(--line); }
+.svc-table th:first-child { text-align: left; }
+.svc-table thead th { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 700; }
+.svc-table tbody th { font-weight: 650; }
+.svc-table tfoot th, .svc-table tfoot td { font-weight: 800; color: var(--navy); border-bottom: 0; }
+.svc-table .muted { color: var(--muted); font-weight: 600; font-size: 0.8rem; }
