@@ -8,6 +8,7 @@ import { HubError } from "@/lib/hub-error";
 import {
   createActionItem,
   createAnnouncement,
+  deleteAnnouncement,
   createDocument,
   createFolder,
   createMeeting,
@@ -25,6 +26,7 @@ import {
   updateQuickLink,
   updateRequest,
 } from "@/lib/services/hub";
+import { announcementFromForm } from "@/lib/graphics/announcement-form";
 
 function field(formData: FormData, name: string): string {
   return String(formData.get(name) ?? "");
@@ -141,21 +143,9 @@ export async function editMinistryUpdateAction(formData: FormData) {
 
 export async function createAnnouncementAction(formData: FormData) {
   const returnTo = safeReturnTo(formData.get("returnTo"), "/announcements");
-  await run(returnTo, "Announcement posted.", async () => {
+  await run(returnTo, "Announcement added.", async () => {
     const { staff, store } = await requireStaff();
-    await createAnnouncement(
-      { store, actor: staff },
-      {
-        date: field(formData, "date"),
-        event: field(formData, "event"),
-        kind: field(formData, "kind"),
-        announcedWhere: field(formData, "announcedWhere"),
-        details: field(formData, "details"),
-        link: field(formData, "link"),
-        audience: field(formData, "audience"),
-        channels: formData.getAll("channels").map((value) => String(value)),
-      },
-    );
+    await createAnnouncement({ store, actor: staff }, announcementFromForm(formData, store));
   });
 }
 
@@ -163,16 +153,24 @@ export async function editAnnouncementAction(formData: FormData) {
   const returnTo = safeReturnTo(formData.get("returnTo"), "/announcements");
   await run(returnTo, "Saved.", async () => {
     const { staff, store } = await requireStaff();
+    const input = announcementFromForm(formData, store);
     await updateAnnouncement({ store, actor: staff }, field(formData, "id"), {
-      date: field(formData, "date"),
-      event: field(formData, "event"),
-      kind: field(formData, "kind"),
-      announcedWhere: field(formData, "announcedWhere"),
-      details: field(formData, "details"),
-      link: field(formData, "link"),
-      audience: field(formData, "audience"),
-      channels: formData.getAll("channels").map((value) => String(value)).join(", "),
+      event: input.event,
+      details: input.details,
+      date: input.date,
+      ministry: input.ministry,
+      channels: input.channels.join(", "),
+      saveGraphic: input.saveGraphic,
+      removeGraphic: field(formData, "removeGraphic") === "yes",
     });
+  });
+}
+
+export async function deleteAnnouncementAction(formData: FormData) {
+  const returnTo = safeReturnTo(formData.get("returnTo"), "/announcements");
+  await run(returnTo, "Announcement removed.", async () => {
+    const { staff, store } = await requireStaff();
+    await deleteAnnouncement({ store, actor: staff }, field(formData, "id"));
   });
 }
 

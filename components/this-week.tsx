@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { CalendarDays, Heart, Megaphone, SquareCheck, StickyNote } from "lucide-react";
 import { Heading } from "@/components/heading";
-import { AnnouncementGroups } from "@/components/announcement-groups";
+import { AnnouncementSpots } from "@/components/announcement-spots";
 import { CalendarCheckBoard } from "@/components/calendar-check";
 import type { ActionItem, Announcement, CalendarCheck, CalendarEvent, CareNote, Meeting, Ministry, StaffMember } from "@/lib/data/types";
 import { formatFriendly, isClosedStatus, meetingLabel } from "@/lib/domain/dates";
@@ -55,7 +55,7 @@ export function ThisWeekView({
       </section>
       <section className="card tone-news">
         <Heading icon={Megaphone}>Announcements</Heading>
-        <AnnouncementGroups rows={announcements} />
+        {announcements.length === 0 ? <p className="empty">None from this meeting.</p> : <AnnouncementSpots rows={announcements} />}
       </section>
       {calendar ? (
         <section className="card">
