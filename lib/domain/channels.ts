@@ -5,6 +5,33 @@ import { parseSheetDate } from "@/lib/domain/dates";
 export const ANNOUNCE_CHANNELS = ["Platform", "The Weekly", "Social"] as const;
 export type AnnounceChannel = (typeof ANNOUNCE_CHANNELS)[number];
 
+/** How many announcements each channel takes in one week: 2 on stage, 3 in the newsletter, 4 on social. */
+export const CHANNEL_SPOTS: Record<AnnounceChannel, number> = { Platform: 2, "The Weekly": 3, Social: 4 };
+
+/** What staff call each channel, for hints and messages. */
+export const CHANNEL_PLAIN: Record<AnnounceChannel, string> = { Platform: "stage", "The Weekly": "newsletter", Social: "social" };
+
+/** The area choice for an announcement that is for the whole church, not one ministry. */
+export const CHURCH_WIDE = "Church-wide";
+
+/**
+ * The channels a new or changed announcement would overfill for its week.
+ * `weekRows` is every announcement for that week; `ignoreId` is the one being changed.
+ */
+export function fullChannels(weekRows: Announcement[], channels: AnnounceChannel[], ignoreId = ""): AnnounceChannel[] {
+  return channels.filter((channel) => {
+    const used = weekRows.filter((row) => row.id !== ignoreId && parseChannels(row.channels).includes(channel)).length;
+    return used >= CHANNEL_SPOTS[channel];
+  });
+}
+
+/** "Platform (stage) already has its 2 announcements this week. Remove one, or pick another channel." */
+export function fullMessage(full: AnnounceChannel[]): string {
+  const names = full.map((channel) => `${channel} (${CHANNEL_PLAIN[channel]}) already has its ${CHANNEL_SPOTS[channel]}`);
+  const joined = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0];
+  return `${joined} announcements this week. Remove one, or pick another channel.`;
+}
+
 /** Sheet values from before the rename still map onto the current labels. */
 const LABELS: Record<string, AnnounceChannel> = {
   platform: "Platform",

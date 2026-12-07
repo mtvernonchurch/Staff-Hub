@@ -18,7 +18,9 @@ import {
 } from "@/app/(hub)/meeting/live-actions";
 import { CalendarCheckBoard } from "@/components/calendar-check";
 import type { ActionItem, Announcement, CalendarCheck, CalendarEvent, CareNote, Meeting, Ministry, StaffMember } from "@/lib/data/types";
-import { ANNOUNCE_CHANNELS, groupAnnouncements, parseChannels } from "@/lib/domain/channels";
+import { AnnouncementFields } from "@/components/announcement-fields";
+import { AnnouncementSpots, spotsLeft } from "@/components/announcement-spots";
+import { ANNOUNCE_CHANNELS, parseChannels } from "@/lib/domain/channels";
 import { formatFriendly, meetingLabel, parseSheetDate, toInputDate } from "@/lib/domain/dates";
 import { CARE_ACTIONS, careActionLabel } from "@/lib/domain/care";
 import { oneAtATime } from "@/lib/one-at-a-time";
@@ -53,10 +55,7 @@ export function MeetingMode({
   const [announcements, setAnnouncements] = useState(initialAnnouncements);
   const [careNotes, setCareNotes] = useState(initialCareNotes);
   const [careAction, setCareAction] = useState<string>("Call");
-  const [channels, setChannels] = useState<string[]>(() => {
-    const latest = [...initialAnnouncements].reverse().find((row) => parseChannels(row.channels).length > 0);
-    return latest ? parseChannels(latest.channels) : ["Platform"];
-  });
+  const [formKey, setFormKey] = useState(0);
   const [status, setStatus] = useState(meeting.status);
   const [message, setMessage] = useState("");
   const [saved, setSaved] = useState("");
@@ -86,111 +85,65 @@ export function MeetingMode({
 
       <section className="card">
         <Heading icon={Megaphone}>Announcements</Heading>
+        <p className="hint">Each week has 2 stage spots, 3 newsletter spots, and 4 social spots.</p>
+        <AnnouncementSpots
+          rows={announcements}
+          actions={(row) => (
+            <div className="channel-row">
+              {ANNOUNCE_CHANNELS.map((channel) => {
+                const selected = parseChannels(row.channels);
+                const on = selected.includes(channel);
+                return (
+                  <button
+                    key={channel}
+                    type="button"
+                    className={on ? "chip chip-on" : "chip"}
+                    aria-pressed={on}
+                    aria-label={`${channel} for ${row.event}`}
+                    onClick={async () => {
+                      const next = on ? selected.filter((item) => item !== channel) : [...selected, channel];
+                      const result = await editLiveAnnouncement(row.id, { channels: next.join(", ") });
+                      if (!result.ok) return remember("", false, result.error);
+                      setAnnouncements((current) => current.map((item) => item.id === row.id ? { ...item, channels: next.join(", ") } : item));
+                      remember("Channels saved.", true);
+                    }}
+                  >
+                    {channel}
+                  </button>
+                );
+              })}
+              <button
+                className="btn btn-small"
+                type="button"
+                onClick={async () => {
+                  const result = await removeLiveAnnouncement(row.id);
+                  if (!result.ok) return remember("", false, result.error);
+                  setAnnouncements((current) => current.filter((item) => item.id !== row.id));
+                  remember("Announcement removed.", true);
+                }}
+              >
+                Remove
+              </button>
+            </div>
+          )}
+        />
+        <h3 className="add-heading">Add an announcement</h3>
         <form
-          className="live-grid news"
+          key={formKey}
+          className="stack-form"
           onSubmit={oneAtATime(async (element) => {
             const form = new FormData(element);
-            const result = await addLiveAnnouncement({
-              meetingId: meeting.id,
-              meetingDate: toInputDate(meeting.date),
-              event: String(form.get("event") ?? ""),
-              details: String(form.get("details") ?? ""),
-              date: String(form.get("date") ?? ""),
-              ministry: String(form.get("ministry") ?? ""),
-              channels,
-            });
+            form.set("meetingId", meeting.id);
+            const result = await addLiveAnnouncement(form);
             if (!result.ok) return remember("", false, result.error);
-            setAnnouncements((current) => [result.data, ...current]);
-            element.reset();
-            element.querySelector<HTMLInputElement>('[name="event"]')?.focus();
+            setAnnouncements((current) => [...current, result.data]);
+            setFormKey((value) => value + 1);
             remember("Announcement added.", true);
           })}
         >
-          <input name="event" required placeholder="Announcement" aria-label="Announcement" />
-          <input name="details" placeholder="Details" aria-label="Announcement details" />
-          <input name="date" type="date" aria-label="Announcement date" />
-          <MinistryField ministries={ministries} />
-          <button className="btn btn-primary" type="submit">Add</button>
+          <AnnouncementFields ministries={ministries} spotsLeft={spotsLeft(announcements)} />
+          <button className="btn btn-primary" type="submit">Add announcement</button>
         </form>
-        <div className="channel-row" role="group" aria-label="Channels">
-          {ANNOUNCE_CHANNELS.map((channel) => {
-            const on = channels.includes(channel);
-            return (
-              <button
-                key={channel}
-                type="button"
-                className={on ? "chip chip-on" : "chip"}
-                aria-pressed={on}
-                onClick={() => setChannels((current) => current.includes(channel) ? current.filter((item) => item !== channel) : [...current, channel])}
-              >
-                {channel}
-              </button>
-            );
-          })}
-        </div>
-        {groupAnnouncements(announcements, true)
-          .filter((group) => group.channel !== "Unsorted" || group.rows.length > 0)
-          .map((group) => (
-            <section key={group.channel}>
-              <h3>{group.channel} · {group.rows.length}</h3>
-              {group.rows.length === 0 ? <p className="empty">Nothing for {group.channel.toLowerCase()} yet.</p> : group.rows.map((row) => (
-                <article key={`${group.channel}-${row.id}`} className="item">
-                  <div>
-                    <h3>{row.event}</h3>
-                    <p className="meta">
-                      {row.date ? <span>{formatFriendly(row.date)}</span> : null}
-                      {row.ministry ? <span>{row.ministry}</span> : null}
-                    </p>
-                    {row.details ? <p className="note">{row.details}</p> : null}
-                    <div className="channel-row">
-                      {ANNOUNCE_CHANNELS.map((channel) => {
-                        const selected = parseChannels(row.channels);
-                        const on = selected.includes(channel);
-                        return (
-                          <button
-                            key={channel}
-                            type="button"
-                            className={on ? "chip chip-on" : "chip"}
-                            aria-pressed={on}
-                            onClick={async () => {
-                              const next = on ? selected.filter((item) => item !== channel) : [...selected, channel];
-                              const result = await editLiveAnnouncement(row.id, {
-                                event: row.event,
-                                details: row.details,
-                                date: row.date,
-                                ministry: row.ministry,
-                                channels: next.join(", "),
-                              });
-                              if (!result.ok) return remember("", false, result.error);
-                              setAnnouncements((current) => current.map((item) => item.id === row.id ? { ...item, channels: next.join(", ") } : item));
-                              setChannels(next.length ? next : channels);
-                              remember("Channels saved.", true);
-                            }}
-                          >
-                            {channel}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                  <div className="button-row">
-                    <button
-                      className="btn btn-small"
-                      type="button"
-                      onClick={async () => {
-                        const result = await removeLiveAnnouncement(row.id);
-                        if (!result.ok) return remember("", false, result.error);
-                        setAnnouncements((current) => current.filter((item) => item.id !== row.id));
-                        remember("Announcement removed.", true);
-                      }}
-                    >
-                      Remove
-                    </button>
-                  </div>
-                </article>
-              ))}
-            </section>
-          ))}
       </section>
 
       <section className="card">

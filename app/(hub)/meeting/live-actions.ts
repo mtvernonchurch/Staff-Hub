@@ -4,6 +4,7 @@ import { isAdmin } from "@/lib/domain/access";
 import { isFrameworkError } from "@/lib/framework";
 import { HubError } from "@/lib/hub-error";
 import { requireStaff } from "@/lib/session";
+import { announcementFromForm } from "@/lib/graphics/announcement-form";
 import {
   createActionItem,
   createAnnouncement,
@@ -81,37 +82,15 @@ export async function removeLiveAction(id: string): Promise<LiveResult<boolean>>
   });
 }
 
-export async function addLiveAnnouncement(input: {
-  meetingId: string;
-  meetingDate: string;
-  event: string;
-  details: string;
-  date: string;
-  ministry: string;
-  channels: string[];
-}): Promise<LiveResult<Announcement>> {
-  return asAdmin((deps) =>
-    createAnnouncement(deps, {
-      date: input.date || input.meetingDate,
-      event: input.event,
-      kind: "Staff meeting",
-      announcedWhere: "Staff meeting",
-      details: input.details,
-      link: "",
-      audience: "Staff",
-      meetingId: input.meetingId,
-      ministry: input.ministry,
-      channels: input.channels,
-    }),
-  );
+/** Adds an announcement from Meeting mode. The form sends a graphic too, so it comes as form data. */
+export async function addLiveAnnouncement(formData: FormData): Promise<LiveResult<Announcement>> {
+  return asAdmin((deps) => createAnnouncement(deps, announcementFromForm(formData, deps.store)));
 }
 
-export async function editLiveAnnouncement(
-  id: string,
-  input: { event: string; details: string; date: string; ministry: string; channels: string },
-): Promise<LiveResult<boolean>> {
+/** Changes an announcement's channels from Meeting mode. A full channel says so and changes nothing. */
+export async function editLiveAnnouncement(id: string, input: { channels: string }): Promise<LiveResult<boolean>> {
   return asAdmin(async (deps) => {
-    await updateAnnouncement(deps, id, input);
+    await updateAnnouncement(deps, id, { channels: input.channels });
     return true;
   });
 }

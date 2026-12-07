@@ -11,9 +11,9 @@ import type {
 } from "@/lib/data/types";
 import { isAdmin } from "@/lib/domain/access";
 import { canonicalActionStatus, chicagoToday, formatUsDate, toSheetDate, upcomingMonday } from "@/lib/domain/dates";
-import { pickMondayMeeting } from "@/lib/domain/view";
+import { announcementsForMeeting, pickMondayMeeting } from "@/lib/domain/view";
 import { CARE_ACTIONS, careActionLabel, careTaskText } from "@/lib/domain/care";
-import { announcementRecap, formatChannels } from "@/lib/domain/channels";
+import { CHURCH_WIDE, announcementRecap, fullChannels, fullMessage, parseChannels } from "@/lib/domain/channels";
 import { ATTENDANCE_AREAS, ATTENDANCE_SERVICES } from "@/lib/domain/attendance";
 import { newId } from "@/lib/domain/ids";
 import { safeHttps } from "@/lib/domain/links";
@@ -298,60 +298,86 @@ export async function updateMinistryUpdate(
   });
 }
 
-export async function createAnnouncement(
-  deps: Deps,
-  input: {
-    date: string;
-    event: string;
-    kind: string;
-    announcedWhere: string;
-    details: string;
-    link: string;
-    audience: string;
-    meetingId?: string;
-    ministry?: string;
-    channels?: string[];
-  },
-) {
+export type AnnouncementInput = {
+  event: string;
+  details: string;
+  /** yyyy-mm-dd or a sheet date. Blank means no date. */
+  date: string;
+  /** A ministry, or Church-wide. */
+  ministry: string;
+  channels: string[];
+  meetingId?: string;
+  link?: string;
+  /** Saves the uploaded graphic and returns its link. Called only after every other check passes. */
+  saveGraphic?: () => Promise<string>;
+};
+
+/** The announcements already in the same week (staff meeting) as this one. */
+async function weekRows(deps: Deps, meetingId: string): Promise<Announcement[]> {
+  if (!meetingId) return [];
+  const meeting = await deps.store.getMeeting(meetingId);
+  if (!meeting) throw new HubError("That meeting is no longer on the list.");
+  return announcementsForMeeting(await deps.store.listAnnouncements(), meeting);
+}
+
+/**
+ * Adds an announcement to a week. Each week has 2 stage (Platform), 3
+ * newsletter (The Weekly) and 4 social spots; a full channel says so and adds nothing.
+ */
+export async function createAnnouncement(deps: Deps, input: AnnouncementInput) {
   assertActive(deps.actor);
   if (!canManageRecords(deps.actor)) throw new HubError("Only an admin can post an announcement.");
-  const event = input.event.trim();
+  const event = limit(input.event, 200, "The title");
   if (!event) throw new HubError("What is the announcement about?");
+  const channels = parseChannels(input.channels.join(", "));
+  const meetingId = input.meetingId?.trim() ?? "";
+  const full = fullChannels(await weekRows(deps, meetingId), channels);
+  if (full.length > 0) throw new HubError(fullMessage(full));
   const row: Announcement = {
     id: newId("ann"),
-    date: toSheetDate(input.date),
+    date: input.date.trim() ? toSheetDate(input.date) : "",
     event,
-    kind: input.kind.trim(),
+    kind: "",
     owner: deps.actor.name,
-    announcedWhere: input.announcedWhere.trim(),
-    details: limit(input.details, 2000, "Details"),
-    link: optionalHttps(input.link, "The link"),
-    audience: input.audience.trim(),
-    meetingId: input.meetingId?.trim() ?? "",
-    ministry: input.ministry?.trim() ?? "",
-    channels: formatChannels(input.channels ?? []),
+    announcedWhere: "",
+    details: limit(input.details, 2000, "The description"),
+    link: "",
+    audience: "",
+    meetingId,
+    ministry: limit(input.ministry, 120, "The area") || CHURCH_WIDE,
+    channels: channels.join(", "),
   };
+  row.link = input.saveGraphic ? await input.saveGraphic() : optionalHttps(input.link ?? "", "The link");
   await deps.store.createAnnouncement(row);
   return row;
 }
 
-export async function updateAnnouncement(deps: Deps, id: string, input: Partial<Announcement>) {
+export async function updateAnnouncement(
+  deps: Deps,
+  id: string,
+  input: Partial<Omit<AnnouncementInput, "channels">> & { channels?: string; removeGraphic?: boolean },
+) {
   assertActive(deps.actor);
   if (!canManageRecords(deps.actor)) throw new HubError("Only an admin can edit an announcement.");
+  const existing = (await deps.store.listAnnouncements()).find((row) => row.id === id);
+  if (!existing) throw new HubError("That announcement is no longer on the list.");
   const next: Partial<Announcement> = {};
-  if (input.date !== undefined) next.date = toSheetDate(input.date);
+  if (input.date !== undefined) next.date = input.date.trim() ? toSheetDate(input.date) : "";
   if (input.event !== undefined) {
     if (!input.event.trim()) throw new HubError("The announcement needs a title.");
-    next.event = input.event.trim();
+    next.event = limit(input.event, 200, "The title");
   }
-  if (input.kind !== undefined) next.kind = input.kind.trim();
-  if (input.announcedWhere !== undefined) next.announcedWhere = input.announcedWhere.trim();
-  if (input.details !== undefined) next.details = limit(input.details, 2000, "Details");
-  if (input.link !== undefined) next.link = optionalHttps(input.link, "The link");
-  if (input.audience !== undefined) next.audience = input.audience.trim();
-  if (input.meetingId !== undefined) next.meetingId = input.meetingId.trim();
-  if (input.ministry !== undefined) next.ministry = input.ministry.trim();
-  if (input.channels !== undefined) next.channels = formatChannels(input.channels.split(","));
+  if (input.details !== undefined) next.details = limit(input.details, 2000, "The description");
+  if (input.ministry !== undefined) next.ministry = limit(input.ministry, 120, "The area") || CHURCH_WIDE;
+  if (input.channels !== undefined) {
+    const channels = parseChannels(input.channels);
+    const full = fullChannels(await weekRows(deps, existing.meetingId), channels, id);
+    if (full.length > 0) throw new HubError(fullMessage(full));
+    next.channels = channels.join(", ");
+  }
+  if (input.removeGraphic) next.link = "";
+  if (input.saveGraphic) next.link = await input.saveGraphic();
+  else if (input.link !== undefined && !input.removeGraphic) next.link = optionalHttps(input.link, "The link");
   await deps.store.updateAnnouncement(id, next);
 }
 

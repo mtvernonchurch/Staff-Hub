@@ -242,6 +242,12 @@ Workflow cards on Home are the ones assigned to the signed-in email. Sample mode
 
 Anyone can order office supplies from **Requests → Make a request → Office supplies**. The order goes to the person named in Hub Settings as **Office Supplies Owner** (set it on the Requests page as an admin). That person gets an alert, sees the order under **Needs you**, and moves it to **Ordered** and then **Done**; the person who asked hears about each step. Supply orders live on the Requests tab with `Office supplies` in the Needed column. If no owner is set, orders go to every admin.
 
+## Announcements
+
+Each week (one Monday staff meeting) has spots: **2 on stage** (Platform), **3 in the newsletter** (The Weekly), and **4 on social**. Add them in Meeting mode or on the Announcements page. Each one has a title, a date (or none), who it's for (Church-wide or a ministry), a description, an optional graphic, and the channels last. A channel with no spots left can't be picked, and the hub refuses a full channel if someone tries anyway. An announcement on more than one channel shows in full once, and by its title in the other channels.
+
+Graphics are saved to the **Staff Hub Graphics** folder in the 1. Admin and Operations shared drive, which is shared with the hub's service account as an editor. Its folder id is the `Graphics Folder` row in Hub Settings. The hub shows each graphic to signed-in staff through `/api/graphics/<id>`, and only serves images from that folder. Photos over 3.5 MB are shrunk in the browser before they are sent. The hub's Google Cloud project needs the Google Drive API turned on.
+
 ## Social media requests
 
 Anyone can ask for a Facebook or Instagram post from **Requests → Make a request → Social media post**. This is separate from **Graphics**, which is for having a graphic, slide, video, or print piece made. The form asks what the post is about, the ministry (optional), where to post it, the day to post it (or **No specific date**), what it should say, and an optional link to a graphic or photo.
