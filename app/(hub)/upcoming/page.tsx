@@ -18,7 +18,7 @@ export default async function UpcomingPage() {
         kicker="Planning Center"
         icon={CalendarDays}
         title="Next 30 days"
-        lede="Events and room reservations. Groups stay on the month calendar."
+        lede="Events, with the room each one is in. Groups stay on the month calendar."
       />
       <p className="hint"><Link href="/">Home</Link></p>
       {events.ok ? (
@@ -26,7 +26,7 @@ export default async function UpcomingPage() {
           events={events.data}
           sample={events.sample}
           heading="Next 30 days"
-          hint={events.sample ? "The next 30 days. Sample events and room reservations, not the live church calendar." : "The next 30 days. Events and room reservations. Groups are on the month calendar."}
+          hint={events.sample ? "The next 30 days. Sample events, not the live church calendar." : "The next 30 days, with the room each event is in. Groups are on the month calendar."}
         />
       ) : <p className="banner banner-error" role="alert">{events.message}</p>}
     </>

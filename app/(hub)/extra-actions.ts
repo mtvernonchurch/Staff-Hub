@@ -6,14 +6,16 @@ import { isFrameworkError } from "@/lib/framework";
 import { safeReturnTo, withQuery } from "@/lib/domain/links";
 import { HubError } from "@/lib/hub-error";
 import { acknowledgeStaffPin, createStaffPin, deleteStaffPin, updateStaffPin } from "@/lib/services/pins";
-import { createCalendarRequest, createMaintenanceRequest } from "@/lib/services/hub";
+import { createCalendarRequest, createMaintenanceRequest, createSocialRequest } from "@/lib/services/hub";
 import {
   createGraphicsRequest,
   createTimeAway,
   decideTimeAway,
+  setAwayApprover,
   setCalendarOwner,
   setGraphicsOwner,
   setMaintenanceOwner,
+  setSocialOwner,
   setSupplyOwner,
   setWorkStatus,
   updateGraphicsRequest,
@@ -153,6 +155,40 @@ export async function createMaintenanceRequestAction(formData: FormData) {
         where: field(formData, "where"),
         urgency: field(formData, "urgency"),
         details: field(formData, "details"),
+        link: field(formData, "link"),
+      },
+    );
+  });
+}
+
+export async function setSocialOwnerAction(formData: FormData) {
+  const returnTo = safeReturnTo(formData.get("returnTo"), "/requests");
+  await run(returnTo, "Social media requests will go to that person.", async () => {
+    const { staff, store } = await requireStaff();
+    await setSocialOwner({ store, actor: staff }, field(formData, "owner"));
+  });
+}
+
+export async function setAwayApproverAction(formData: FormData) {
+  const returnTo = safeReturnTo(formData.get("returnTo"), "/requests");
+  await run(returnTo, "Time away requests will go to that person to approve.", async () => {
+    const { staff, store } = await requireStaff();
+    await setAwayApprover({ store, actor: staff }, field(formData, "owner"));
+  });
+}
+
+export async function createSocialRequestAction(formData: FormData) {
+  const returnTo = safeReturnTo(formData.get("returnTo"), "/requests");
+  await run(returnTo, "Social media request sent.", async () => {
+    const { staff, store } = await requireStaff();
+    await createSocialRequest(
+      { store, actor: staff },
+      {
+        title: field(formData, "title"),
+        ministry: field(formData, "ministry"),
+        platforms: fields(formData, "platforms"),
+        postOn: field(formData, "neededBy"),
+        copy: field(formData, "copy"),
         link: field(formData, "link"),
       },
     );

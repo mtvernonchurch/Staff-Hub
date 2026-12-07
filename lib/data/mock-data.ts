@@ -313,6 +313,8 @@ export function createSeed(now = new Date()): HubData {
       { key: "Office Supplies Owner", value: "Frankie Hale" },
       { key: "Calendar Owner", value: "Harper Diaz" },
       { key: "Maintenance Owner", value: "Avery Quinn" },
+      { key: "Social Media Owner", value: "Frankie Hale" },
+      { key: "Time Away Approver", value: "Avery Quinn" },
     ],
     graphicsRequests: [
       {

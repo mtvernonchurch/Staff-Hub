@@ -2,6 +2,7 @@ import type { HubStore, StaffMember } from "@/lib/data/types";
 import { chicagoToday, formatUsDate } from "@/lib/domain/dates";
 import { normalizeEmail } from "@/lib/domain/people";
 import { buildDigest } from "@/lib/notify/digest";
+import { awayApprover } from "@/lib/services/desk";
 import { deliver, prefsFor, type DeliveryReport } from "@/lib/notify/deliver";
 import type { Notice } from "@/lib/notify/events";
 
@@ -10,19 +11,20 @@ export const LAST_DIGEST_SETTING = "Last Morning Summary";
 export type DigestRun = { skipped?: string; people: number; report: DeliveryReport };
 
 async function gather(store: HubStore) {
-  const [staff, prefs, items, requests, graphics, away] = await Promise.all([
+  const [staff, prefs, items, requests, graphics, away, approver] = await Promise.all([
     store.listStaff(),
     store.listNotificationPrefs(),
     store.listActionItems(),
     store.listRequests(),
     store.listGraphicsRequests(),
     store.listTimeAway(),
+    awayApprover({ store }),
   ]);
-  return { staff, prefs, items, requests, graphics, away };
+  return { staff, prefs, items, requests, graphics, away, approver };
 }
 
 function digestFor(person: StaffMember, today: Date, data: Awaited<ReturnType<typeof gather>>): Notice | null {
-  return buildDigest({ person, today, items: data.items, requests: data.requests, graphics: data.graphics, away: data.away });
+  return buildDigest({ person, today, items: data.items, requests: data.requests, graphics: data.graphics, away: data.away, awayApprover: data.approver });
 }
 
 /**

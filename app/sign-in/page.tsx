@@ -5,6 +5,7 @@ import { allowedDomain, authMode, googleAuthReady, previewSignInAllowed, securit
 import { getStore } from "@/lib/data";
 import { accessDecision } from "@/lib/domain/access";
 import { normalizeEmail } from "@/lib/domain/people";
+import { SubmitButton } from "@/components/submit-button";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Sign in" };
@@ -62,13 +63,13 @@ export default async function SignInPage({
         {query.error ? <p className="banner banner-error" role="alert">{messages[query.error] ?? "Sign-in did not go through. Try again."}</p> : null}
         {email && query.error === "AccessDenied" ? (
           <form action={signOutAction}>
-            <button className="btn" type="submit">Use a different account</button>
+            <SubmitButton className="btn">Use a different account</SubmitButton>
           </form>
         ) : null}
         {mode === "google" ? (
           googleAuthReady() ? (
             <form action={googleSignInAction}>
-              <button className="btn btn-primary" type="submit">Sign in with Google</button>
+              <SubmitButton className="btn btn-primary" pendingLabel="Signing in…">Sign in with Google</SubmitButton>
             </form>
           ) : (
             <p className="banner banner-error">Google sign-in needs the OAuth client id and secret. The setup steps are in the README.</p>
@@ -80,10 +81,10 @@ export default async function SignInPage({
               {people.map((person) => (
                 <form key={person.email} action={previewAsAction}>
                   <input type="hidden" name="email" value={person.email} />
-                  <button type="submit">
+                  <SubmitButton pendingLabel="Signing in…">
                     <strong>{person.name}</strong>
                     <span>{person.title}</span>
-                  </button>
+                  </SubmitButton>
                 </form>
               ))}
             </div>

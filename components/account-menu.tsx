@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { previewAsAction, signOutAction } from "@/app/sign-in/actions";
 import type { StaffMember } from "@/lib/data/types";
+import { SubmitButton } from "@/components/submit-button";
 
 /** "Steven Holland" → "SH". */
 export function initialsOf(name: string): string {
@@ -78,12 +79,12 @@ export function AccountMenu({
                 ))}
               </select>
             </label>
-            <button className="btn btn-small" type="submit">Switch</button>
+            <SubmitButton className="btn btn-small">Switch</SubmitButton>
           </form>
         ) : null}
         <Link className="account-item" href="/notifications">Alert settings</Link>
         <form action={signOutAction}>
-          <button className="account-item" type="submit">Sign out</button>
+          <SubmitButton className="account-item" pendingLabel="Signing out…">Sign out</SubmitButton>
         </form>
       </div>
     </details>

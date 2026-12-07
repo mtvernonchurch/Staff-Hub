@@ -5,8 +5,9 @@ import { Flash, OutLink, PageHeader } from "@/components/ui";
 import { StaffOptions } from "@/components/records";
 import { isAdmin } from "@/lib/domain/access";
 import { formatFriendly } from "@/lib/domain/dates";
-import { allowedRequestStatuses, isCalendarRequest, isMaintenanceRequest, isSupplyOrder, routedNeed } from "@/lib/domain/permissions";
+import { allowedRequestStatuses, isCalendarRequest, isMaintenanceRequest, isSocialRequest, isSupplyOrder, routedNeed } from "@/lib/domain/permissions";
 import { requireStaff } from "@/lib/session";
+import { SubmitButton } from "@/components/submit-button";
 
 export const metadata = { title: "Request" };
 
@@ -28,21 +29,26 @@ export default async function RequestPage({
   const supplies = isSupplyOrder(request);
   const calendar = isCalendarRequest(request);
   const maintenance = isMaintenanceRequest(request);
+  const social = isSocialRequest(request);
   const routed = Boolean(routedNeed(request));
 
   return (
     <>
-      <PageHeader kicker={supplies ? "Office supplies" : calendar ? "Calendar" : maintenance ? "Maintenance" : "Requests"} title={request.title} lede={`${request.status} · asked by ${request.requestedBy}`} />
+      <PageHeader
+        kicker={supplies ? "Office supplies" : calendar ? "Calendar" : maintenance ? "Maintenance" : social ? "Social media" : "Requests"}
+        title={request.title}
+        lede={`${request.status} · asked by ${request.requestedBy}`}
+      />
       <Flash error={query.error} notice={query.notice} />
       <p className="hint"><Link href="/requests">All requests</Link></p>
       <section className="card">
         <p className="meta">
-          <span>{request.neededBy ? `${calendar ? "On" : "Needed"} ${formatFriendly(request.neededBy)}` : "No rush"}</span>
+          <span>{request.neededBy ? `${calendar ? "On" : social ? "Post on" : "Needed"} ${formatFriendly(request.neededBy)}` : "No specific date"}</span>
           {request.assignedTo ? <span>Assigned to {request.assignedTo}</span> : <span>Not assigned</span>}
         </p>
         <p className="prose">{request.details}</p>
         {routed ? null : <p><strong>What&apos;s needed. </strong>{request.needed}</p>}
-        {request.link ? <p><OutLink href={request.link}>{supplies ? "Where to buy it" : maintenance ? "Photo" : "Reference link"}</OutLink></p> : null}
+        {request.link ? <p><OutLink href={request.link}>{supplies ? "Where to buy it" : maintenance ? "Photo" : social ? "Graphic or photo" : "Reference link"}</OutLink></p> : null}
         {request.draftLink ? <p><OutLink href={request.draftLink}>Draft</OutLink></p> : null}
         {options.length > 0 ? (
           <form action={updateRequestAction} className="stack-form">
@@ -78,9 +84,11 @@ export default async function RequestPage({
                   ? "Mark it Done once it's on the Planning Center calendar. The person who asked gets an alert. If you decline it, tell them why."
                   : maintenance
                     ? "Pick someone in Assign to and save to hand it off; they get an alert. Mark it In progress when work starts and Done when it's fixed. The person who asked hears each step."
+                  : social
+                    ? "Mark it In progress while you write it, and Done once it's posted or scheduled. The person who asked hears each step."
                   : "A new request waits on an admin. Ready for review waits on the person who asked. Their yes applies to the draft link that is saved."}
             </p>
-            <button className="btn btn-primary" type="submit">Save</button>
+            <SubmitButton className="btn btn-primary">Save</SubmitButton>
           </form>
         ) : (
           <p className="hint">This request is finished.</p>

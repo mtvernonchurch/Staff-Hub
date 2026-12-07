@@ -1,14 +1,14 @@
 import type { DeskRequest, GraphicsRequest, StaffMember, TimeAway } from "@/lib/data/types";
 import { isAdmin } from "@/lib/domain/access";
 import { formatFriendly, isClosedStatus, parseSheetDate } from "@/lib/domain/dates";
-import { isShortNotice } from "@/lib/domain/desk";
+import { awayWaitingOn, decidesAway, isShortNotice } from "@/lib/domain/desk";
 import { namesMatch } from "@/lib/domain/people";
-import { isCalendarRequest, isMaintenanceRequest, isSupplyOrder, routedNeed } from "@/lib/domain/permissions";
+import { isCalendarRequest, isMaintenanceRequest, isSocialRequest, isSupplyOrder, routedNeed } from "@/lib/domain/permissions";
 
-/** The general request form. Graphics and social posts have their own form. */
+/** The general request form. Graphics and social media posts each have their own form. */
 export const GENERAL_REQUEST_CHANNELS = ["Weekly email", "Text message", "Website", "Sunday announcement"] as const;
 
-export type DeskKind = "request" | "graphics" | "away" | "supplies" | "calendar" | "maintenance";
+export type DeskKind = "request" | "graphics" | "social" | "away" | "supplies" | "calendar" | "maintenance";
 
 /** One row on the Requests page, whatever kind of request it is. */
 export type DeskRow = {
@@ -30,7 +30,8 @@ export type DeskRow = {
 
 export const KIND_LABEL: Record<DeskKind, string> = {
   request: "Email, text, web, or Sunday",
-  graphics: "Graphics and social",
+  graphics: "Graphics",
+  social: "Social media",
   away: "Time away",
   supplies: "Office supplies",
   calendar: "Calendar",
@@ -46,7 +47,7 @@ function finished(status: string): boolean {
 export function waitingOnRequest(person: StaffMember, row: DeskRequest): boolean {
   if (finished(row.status)) return false;
   if (routedNeed(row)) {
-    const open = isSupplyOrder(row) ? ["New", "Ordered"] : isMaintenanceRequest(row) ? ["New", "In progress"] : ["New"];
+    const open = isSupplyOrder(row) ? ["New", "Ordered"] : isMaintenanceRequest(row) || isSocialRequest(row) ? ["New", "In progress"] : ["New"];
     if (!open.includes(row.status)) return false;
     return row.assignedTo ? namesMatch(person.name, row.assignedTo) : isAdmin(person);
   }
@@ -66,7 +67,14 @@ function handlerName(assignedTo: string, status: string): string {
   return assignedTo ? `${assignedTo} has it` : "Not assigned yet";
 }
 
-export function deskRows(requests: DeskRequest[], graphics: GraphicsRequest[], away: TimeAway[], today: Date): DeskRow[] {
+export function deskRows(
+  requests: DeskRequest[],
+  graphics: GraphicsRequest[],
+  away: TimeAway[],
+  today: Date,
+  options: { awayApprover?: string } = {},
+): DeskRow[] {
+  const approver = options.awayApprover ?? "";
   const rows: DeskRow[] = [
     ...requests.map((row) => ({
       kind: isSupplyOrder(row)
@@ -75,14 +83,16 @@ export function deskRows(requests: DeskRequest[], graphics: GraphicsRequest[], a
           ? ("calendar" as const)
           : isMaintenanceRequest(row)
             ? ("maintenance" as const)
-            : ("request" as const),
+            : isSocialRequest(row)
+              ? ("social" as const)
+              : ("request" as const),
       id: row.id,
       title: row.title,
       href: `/requests/${row.id}`,
       status: row.status,
       requestedBy: row.requestedBy,
       handler: row.status === "Ready for review" ? `Waiting on ${row.requestedBy} to review` : handlerName(row.assignedTo, row.status),
-      when: row.neededBy ? `${isCalendarRequest(row) ? "on" : "needed"} ${formatFriendly(row.neededBy)}` : "",
+      when: row.neededBy ? `${isCalendarRequest(row) ? "on" : isSocialRequest(row) ? "post" : "needed"} ${formatFriendly(row.neededBy)}` : "no set date",
       updated: row.updated || row.created,
       shortNotice: !finished(row.status) && Boolean(row.neededBy) && isShortNotice(row.neededBy, today),
       finished: finished(row.status),
@@ -96,7 +106,7 @@ export function deskRows(requests: DeskRequest[], graphics: GraphicsRequest[], a
       status: row.status,
       requestedBy: row.requestedBy,
       handler: row.status === "Ready for review" ? `Waiting on ${row.requestedBy} to review` : handlerName(row.assignedTo, row.status),
-      when: row.neededBy ? `needed ${formatFriendly(row.neededBy)}` : "",
+      when: row.neededBy ? `needed ${formatFriendly(row.neededBy)}` : "no set date",
       updated: row.updated || row.created,
       shortNotice: !finished(row.status) && Boolean(row.neededBy) && isShortNotice(row.neededBy, today),
       finished: finished(row.status),
@@ -109,13 +119,13 @@ export function deskRows(requests: DeskRequest[], graphics: GraphicsRequest[], a
       href: `/requests/away/${row.id}`,
       status: row.status,
       requestedBy: row.requestedBy,
-      handler: row.status === "Pending" ? "Waiting on an admin" : "",
+      handler: row.status === "Pending" ? `Waiting on ${awayWaitingOn(row, approver)}` : "",
       when: `${formatFriendly(row.start)}${row.end && row.end !== row.start ? `–${formatFriendly(row.end)}` : ""}`,
       updated: row.updated || row.created,
       shortNotice: false,
       // Time away stays on the list until it is decided.
       finished: row.status !== "Pending",
-      waitingOn: (person: StaffMember) => row.status === "Pending" && isAdmin(person),
+      waitingOn: (person: StaffMember) => row.status === "Pending" && decidesAway(person, row, approver),
     })),
   ];
   return rows.sort((a, b) => (parseSheetDate(b.updated)?.getTime() ?? 0) - (parseSheetDate(a.updated)?.getTime() ?? 0));

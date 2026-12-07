@@ -4,9 +4,10 @@ import { CalendarDays } from "lucide-react";
 import { Heading } from "@/components/heading";
 import { Flash, PageHeader } from "@/components/ui";
 import { isAdmin } from "@/lib/domain/access";
-import { chicagoToday, formatFriendly, formatUsDate, sortMeetings, toInputDate, upcomingMonday } from "@/lib/domain/dates";
+import { chicagoToday, formatFriendly, formatUsDate, meetingLabel, splitMeetings, toInputDate, upcomingMonday } from "@/lib/domain/dates";
 import { pickMondayMeeting } from "@/lib/domain/view";
 import { requireStaff } from "@/lib/session";
+import { SubmitButton } from "@/components/submit-button";
 
 export const metadata = { title: "Meetings" };
 
@@ -20,7 +21,9 @@ export default async function MeetingsPage({
   const today = chicagoToday();
   const [meetings, people] = await Promise.all([store.listMeetings(), store.listStaff()]);
   const monday = pickMondayMeeting(meetings, today);
-  const mondayDate = toInputDate(formatUsDate(upcomingMonday(today)));
+  const mondayLabel = formatUsDate(upcomingMonday(today));
+  const mondayDate = toInputDate(mondayLabel);
+  const { upcoming, past } = splitMeetings(meetings.filter((meeting) => meeting.id !== monday?.id), today);
   const names = people.filter((person) => person.active).map((person) => person.name).join(", ");
 
   return (
@@ -39,10 +42,11 @@ export default async function MeetingsPage({
       ) : null}
       <section className="card tone-meeting">
         <Heading icon={CalendarDays}>This Monday</Heading>
+        <p className="hint">{formatFriendly(mondayLabel)}</p>
         {monday ? (
           <Link className="meeting-link" href={`/meetings/${monday.id}`}>
             <strong>{monday.title}</strong>
-            <span>{formatFriendly(monday.date)} · {monday.status || "Upcoming"}</span>
+            <span>{formatFriendly(monday.date)} · {meetingLabel(monday, today)}</span>
           </Link>
         ) : isAdmin(staff) ? (
           <form action={createMeetingAction} className="stack-form">
@@ -51,7 +55,7 @@ export default async function MeetingsPage({
             <label className="field">Date<input type="date" name="date" required defaultValue={mondayDate} /></label>
             <label className="field">Title<input name="title" required defaultValue="Weekly Staff Meeting" /></label>
             <label className="field">Attendees<textarea name="attendees" defaultValue={names} rows={3} /></label>
-            <button className="btn btn-primary" type="submit">Open Monday&apos;s meeting</button>
+            <SubmitButton className="btn btn-primary">Open Monday&apos;s meeting</SubmitButton>
           </form>
         ) : (
           <p className="empty">The agenda is not opened yet. An admin will post it before Monday.</p>
@@ -59,10 +63,22 @@ export default async function MeetingsPage({
       </section>
       <section className="card" style={{ marginTop: 16 }}>
         <Heading icon={CalendarDays}>All meetings</Heading>
-        {sortMeetings(meetings, today).map((meeting) => (
+        {upcoming.length > 0 ? (
+          <>
+            <h3 className="day-label">Later</h3>
+            {upcoming.map((meeting) => (
+              <Link key={meeting.id} className="meeting-link" href={`/meetings/${meeting.id}`}>
+                <strong>{meeting.title || "Staff meeting"}</strong>
+                <span>{formatFriendly(meeting.date)} · {meetingLabel(meeting, today)}</span>
+              </Link>
+            ))}
+          </>
+        ) : null}
+        <h3 className="day-label">Past</h3>
+        {past.length === 0 ? <p className="empty">No past meetings yet.</p> : past.map((meeting) => (
           <Link key={meeting.id} className="meeting-link" href={`/meetings/${meeting.id}`}>
             <strong>{meeting.title || "Staff meeting"}</strong>
-            <span>{formatFriendly(meeting.date)} · {meeting.status || "Upcoming"}</span>
+            <span>{formatFriendly(meeting.date)} · {meetingLabel(meeting, today)}</span>
           </Link>
         ))}
         {isAdmin(staff) ? (
@@ -73,7 +89,7 @@ export default async function MeetingsPage({
               <label className="field">Date<input type="date" name="date" required /></label>
               <label className="field">Title<input name="title" required /></label>
               <label className="field">Attendees<textarea name="attendees" rows={3} /></label>
-              <button className="btn" type="submit">Add meeting</button>
+              <SubmitButton className="btn">Add meeting</SubmitButton>
             </form>
           </details>
         ) : null}

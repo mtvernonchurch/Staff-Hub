@@ -4,9 +4,9 @@ import { useEffect, useRef } from "react";
 
 /**
  * Catches the calendar form's mistakes before it is sent, so nothing typed
- * is lost: missing or backwards times, a room reservation with no room, and
- * a change with no notes. The server checks the same rules again.
- * Checking All day clears and turns off the time boxes.
+ * is lost: missing or backwards times. The room and the "what is changing"
+ * boxes are required by the form itself when they show. The server checks
+ * every rule again. Checking All day clears and turns off the time boxes.
  */
 export function CalendarRequestChecks() {
   const marker = useRef<HTMLSpanElement>(null);
@@ -18,8 +18,6 @@ export function CalendarRequestChecks() {
     const start = input("start") as HTMLInputElement | null;
     const end = input("end") as HTMLInputElement | null;
     const allDay = input("allDay") as HTMLInputElement | null;
-    const otherRoom = input("otherRoom");
-    const notes = input("notes");
 
     const syncAllDay = () => {
       const off = Boolean(allDay?.checked);
@@ -32,20 +30,10 @@ export function CalendarRequestChecks() {
     };
 
     const check = (): HTMLInputElement | HTMLTextAreaElement | null => {
-      for (const field of [end, otherRoom, notes]) field?.setCustomValidity("");
-      const type = form.querySelector<HTMLInputElement>('[name="type"]:checked')?.value ?? "";
+      end?.setCustomValidity("");
       if (!allDay?.checked && start?.value && end?.value && end.value <= start.value) {
         end.setCustomValidity("The end time needs to be after the start time.");
         return end;
-      }
-      const roomPicked = form.querySelectorAll('[name="rooms"]:checked').length > 0 || Boolean(otherRoom?.value.trim());
-      if (type === "Room reservation" && !roomPicked && otherRoom) {
-        otherRoom.setCustomValidity("Pick a room, or type one in.");
-        return otherRoom;
-      }
-      if (type === "Change or cancel" && notes && !notes.value.trim()) {
-        notes.setCustomValidity("Say what is changing.");
-        return notes;
       }
       return null;
     };

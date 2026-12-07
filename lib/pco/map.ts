@@ -123,6 +123,7 @@ export function mapEventInstances(
         allDay: flagged(row.attributes?.all_day_event, attr(row, "all_day_event")),
         day: formatUsDate(day),
         source: "event",
+        rooms: [],
       });
     }
   }
@@ -143,37 +144,37 @@ export function mapRoomNames(docs: PcoDocument[]): string[] {
   return [...names].sort((a, b) => a.localeCompare(b));
 }
 
-/** Approved bookings of rooms. Equipment (`kind` Resource) is not a room reservation. */
-export function mapRoomBookings(docs: PcoDocument[], start: Date, end: Date): UpcomingEvent[] {
+/**
+ * Room names booked for each event instance, keyed by the instance id.
+ * Equipment (`kind` Resource) is left out. A room booked with no event is not listed anywhere.
+ */
+export function mapBookedRooms(docs: PcoDocument[]): Map<string, string[]> {
   const included = indexIncluded(docs);
-  const events: UpcomingEvent[] = [];
+  const rooms = new Map<string, string[]>();
   for (const doc of docs) {
     for (const row of doc.data ?? []) {
       if (row.type && row.type !== "ResourceBooking") continue;
-      const startsAt = attr(row, "starts_at");
-      const when = new Date(startsAt);
-      if (!startsAt || Number.isNaN(when.getTime())) continue;
-      const day = chicagoToday(when);
-      if (!inWindow(day, start, end)) continue;
+      const instanceRef = related(row, "event_instance");
+      if (!instanceRef) continue;
       const resourceRef = related(row, "resource");
       const resource = resourceRef ? included.get(`${resourceRef.type || "Resource"}:${resourceRef.id}`) ?? included.get(`Resource:${resourceRef.id}`) : undefined;
       if (attr(resource, "kind").toLowerCase() !== "room") continue;
-      const eventRef = related(row, "event");
-      const event = eventRef ? included.get(`${eventRef.type || "Event"}:${eventRef.id}`) ?? included.get(`Event:${eventRef.id}`) : undefined;
-      const room = attr(resource, "name") || "Room";
-      events.push({
-        id: `room-${row.id ?? room}-${startsAt}`,
-        name: attr(event, "name") || room,
-        startsAt,
-        endsAt: attr(row, "ends_at"),
-        location: room,
-        allDay: false,
-        day: formatUsDate(day),
-        source: "room",
-      });
+      const name = attr(resource, "name").replace(/\s+/g, " ").trim();
+      if (!name) continue;
+      const list = rooms.get(instanceRef.id) ?? [];
+      if (!list.some((room) => room.toLowerCase() === name.toLowerCase())) list.push(name);
+      rooms.set(instanceRef.id, list);
     }
   }
-  return sorted(events);
+  return rooms;
+}
+
+/** Puts each event's booked rooms on it. Rooms come back A to Z. */
+export function withRooms(events: UpcomingEvent[], rooms: Map<string, string[]>): UpcomingEvent[] {
+  return events.map((event) => {
+    const booked = rooms.get(event.id);
+    return booked && booked.length > 0 ? { ...event, rooms: [...booked].sort((a, b) => a.localeCompare(b)) } : event;
+  });
 }
 
 /** Groups events. Canceled meetings are dropped. The group name is the place label. */
@@ -202,6 +203,7 @@ export function mapGroupEvents(docs: PcoDocument[], start: Date, end: Date): Upc
         allDay: flagged(row.attributes?.multi_day, attr(row, "multi_day")),
         day: formatUsDate(day),
         source: "group" satisfies CalendarSource,
+        rooms: [],
       });
     }
   }

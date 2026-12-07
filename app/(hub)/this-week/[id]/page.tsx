@@ -26,6 +26,7 @@ export default async function ArchivedWeekPage({ params }: { params: Promise<{ i
     <>
       <PageHeader kicker="Staff meeting archive" title={formatFriendly(meeting.date)} lede={meeting.title} />
       <ThisWeekView
+        today={today}
         meeting={meeting}
         announcements={announcementsForMeeting(announcements, meeting)}
         items={sortActionItems(items.filter((item) => item.meetingId === meeting.id && !linked.has(item.id)), today)}

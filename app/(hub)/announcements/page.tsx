@@ -6,6 +6,7 @@ import { ANNOUNCE_CHANNELS, parseChannels } from "@/lib/domain/channels";
 import { chicagoToday, formatFriendly, formatUsDate, toInputDate } from "@/lib/domain/dates";
 import { sortAnnouncements } from "@/lib/domain/view";
 import { requireStaff } from "@/lib/session";
+import { SubmitButton } from "@/components/submit-button";
 
 export const metadata = { title: "Announcements" };
 
@@ -94,7 +95,7 @@ function AnnouncementFields({
           ))}
         </div>
       </fieldset>
-      <button className="btn btn-primary" type="submit">{id ? "Save" : "Post"}</button>
+      <SubmitButton className="btn btn-primary">{id ? "Save" : "Post"}</SubmitButton>
     </form>
   );
 }

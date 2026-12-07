@@ -13,8 +13,8 @@ export type PcoDocument = {
   links?: { next?: string | null };
 };
 
-/** Where a calendar row came from. Groups stay off the home week. */
-export type CalendarSource = "event" | "room" | "group";
+/** Where a calendar row came from. Groups stay off the home week. Room bookings are shown on their event, not on their own. */
+export type CalendarSource = "event" | "group";
 
 export type UpcomingEvent = {
   id: string;
@@ -25,6 +25,8 @@ export type UpcomingEvent = {
   allDay: boolean;
   day: string;
   source: CalendarSource;
+  /** Rooms booked in Planning Center for this event, A to Z. Empty when none are booked. */
+  rooms: string[];
 };
 
 /** One service (a check-in time of Sunday Services | All Campus) in Planning Center Check-Ins. */

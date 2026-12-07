@@ -1,14 +1,14 @@
 import Link from "next/link";
-import { createIssueAction, updateIssueAction } from "@/app/(hub)/actions";
-import { CircleAlert, SquareCheck } from "lucide-react";
-import { Heading } from "@/components/heading";
-import { ActionItemForm, ActionList, StaffOptions } from "@/components/records";
+import { Inbox, SquareCheck } from "lucide-react";
+import { DeskList } from "@/components/desk-list";
+import { ActionItemForm, ActionList } from "@/components/records";
 import { Flash, PageHeader, cleanQuery } from "@/components/ui";
 import { isAdmin } from "@/lib/domain/access";
-import { chicagoToday, formatFriendly, isClosedStatus, toInputDate } from "@/lib/domain/dates";
-import { namesMatch } from "@/lib/domain/people";
+import { chicagoToday, isClosedStatus } from "@/lib/domain/dates";
+import { deskRows } from "@/lib/domain/request-desk";
 import { mine, sortActionItems } from "@/lib/domain/view";
 import { requireStaff } from "@/lib/session";
+import { awayApprover } from "@/lib/services/desk";
 
 export const metadata = { title: "Tasks" };
 
@@ -20,11 +20,14 @@ export default async function ActionItemsPage({
   const query = await searchParams;
   const { staff, store } = await requireStaff();
   const today = chicagoToday();
-  const [items, meetings, people, issues] = await Promise.all([
+  const [items, meetings, people, requests, graphics, away, approver] = await Promise.all([
     store.listActionItems(),
     store.listMeetings(),
     store.listStaff(),
-    store.listOpenIssues(),
+    store.listRequests(),
+    store.listGraphicsRequests(),
+    store.listTimeAway(),
+    awayApprover({ store }),
   ]);
   const scope = query.scope === "all" ? "all" : "mine";
   const status = query.status === "done" ? "done" : query.status === "all" ? "all" : "open";
@@ -35,7 +38,9 @@ export default async function ActionItemsPage({
     return !isClosedStatus(item.status);
   });
   const returnTo = cleanQuery("/action-items", { scope, status });
-  const openIssues = issues.filter((issue) => !isClosedStatus(issue.status));
+  // Requests sit on the task list of whoever has them now. Finished requests stay on the Requests page.
+  const openRequests = deskRows(requests, graphics, away, today, { awayApprover: approver }).filter((row) => !row.finished);
+  const requestRows = status === "done" ? [] : scope === "mine" ? openRequests.filter((row) => row.waitingOn(staff)) : openRequests;
 
   return (
     <>
@@ -54,68 +59,20 @@ export default async function ActionItemsPage({
         <Filter href={cleanQuery("/action-items", { scope, status: "all" })} current={status === "all"}>Any status</Filter>
       </div>
       <section className="card tone-action">
+        <h2 className="sr-only">{scope === "mine" ? "Your tasks" : "Everyone's tasks"}</h2>
         <ActionList items={sortActionItems(filtered, today)} actor={staff} staff={people} meetings={meetings} today={today} returnTo={returnTo} />
+        {status !== "done" ? (
+          <section className="task-requests" aria-labelledby="task-requests-title">
+            <h2 id="task-requests-title" className="with-icon">
+              <Inbox aria-hidden size={16} strokeWidth={2} />
+              <span>{scope === "mine" ? "Requests waiting on you" : "Open requests"}</span>
+            </h2>
+            <DeskList rows={requestRows} viewer={staff} empty={scope === "mine" ? "No requests are waiting on you." : "No open requests."} />
+          </section>
+        ) : null}
         <details>
           <summary>{isAdmin(staff) ? "Add or assign a task" : "Add a task for me"}</summary>
           <ActionItemForm actor={staff} staff={people} meetings={meetings} returnTo={returnTo} />
-        </details>
-      </section>
-      <section className="card" style={{ marginTop: 16 }}>
-        <Heading icon={CircleAlert}>Open issues</Heading>
-        <p className="hint">Things that are stuck, not a person&apos;s to-do. Keep private details out.</p>
-        {openIssues.length === 0 ? <p className="empty">No open issues.</p> : openIssues.map((issue) => {
-          const canEdit = isAdmin(staff) || namesMatch(staff.name, issue.owner);
-          return (
-            <article key={issue.id} className="item">
-              <div>
-                <h3>{issue.issue}</h3>
-                <p className="meta">
-                  <span>{issue.owner}</span>
-                  {issue.due ? <span>Due {formatFriendly(issue.due)}</span> : null}
-                  {issue.nextStep ? <span>{issue.nextStep}</span> : null}
-                </p>
-              </div>
-              {canEdit ? (
-                <details>
-                  <summary>Update</summary>
-                  <form action={updateIssueAction} className="stack-form">
-                    <input type="hidden" name="returnTo" value={returnTo} />
-                    <input type="hidden" name="id" value={issue.id} />
-                    <label className="field">Next step<textarea name="nextStep" defaultValue={issue.nextStep} rows={2} /></label>
-                    <label className="field">Due<input name="due" type="date" defaultValue={toInputDate(issue.due)} /></label>
-                    {isAdmin(staff) ? (
-                      <label className="field">Owner
-                        <select name="owner" defaultValue={issue.owner}><StaffOptions staff={people} /></select>
-                      </label>
-                    ) : null}
-                    <label className="field">Status
-                      <select name="status" defaultValue={isClosedStatus(issue.status) ? "Done" : "Open"}>
-                        <option>Open</option>
-                        <option>Done</option>
-                      </select>
-                    </label>
-                    <button className="btn btn-small" type="submit">Save</button>
-                  </form>
-                </details>
-              ) : null}
-            </article>
-          );
-        })}
-        <details>
-          <summary>Raise an issue</summary>
-          <form action={createIssueAction} className="stack-form">
-            <input type="hidden" name="returnTo" value={returnTo} />
-            {!isAdmin(staff) ? <input type="hidden" name="owner" value={staff.name} /> : null}
-            <label className="field">Issue<input name="issue" required /></label>
-            {isAdmin(staff) ? (
-              <label className="field">Owner
-                <select name="owner" defaultValue={staff.name}><StaffOptions staff={people} /></select>
-              </label>
-            ) : null}
-            <label className="field">Next step<input name="nextStep" /></label>
-            <label className="field">Due<input name="due" type="date" /></label>
-            <button className="btn btn-primary" type="submit">Add issue</button>
-          </form>
         </details>
       </section>
     </>

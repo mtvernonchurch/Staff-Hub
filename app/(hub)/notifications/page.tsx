@@ -8,6 +8,7 @@ import { normalizeEmail } from "@/lib/domain/people";
 import { emailReady, pushPublicKey, pushReady } from "@/lib/notify/config";
 import { prefsFor, previewOutbox } from "@/lib/notify/deliver";
 import { requireStaff } from "@/lib/session";
+import { SubmitButton } from "@/components/submit-button";
 
 export const metadata = { title: "Alerts" };
 
@@ -67,7 +68,7 @@ export default async function NotificationsPage({
               <span className="hint">Weekdays at 7:00 AM: what&apos;s overdue, due today, or waiting on you. Skipped when there&apos;s nothing.</span>
             </span>
           </label>
-          <button className="btn btn-primary" type="submit">Save my settings</button>
+          <SubmitButton className="btn btn-primary">Save my settings</SubmitButton>
         </form>
       </section>
 
@@ -85,10 +86,10 @@ export default async function NotificationsPage({
         <p className="hint">Sends only to you, using the settings above.</p>
         <div className="button-row">
           <form action={sendTestAlertAction}>
-            <button className="btn" type="submit">Send me a test</button>
+            <SubmitButton className="btn">Send me a test</SubmitButton>
           </form>
           <form action={sendMySummaryAction}>
-            <button className="btn" type="submit">Send my summary now</button>
+            <SubmitButton className="btn">Send my summary now</SubmitButton>
           </form>
         </div>
       </section>

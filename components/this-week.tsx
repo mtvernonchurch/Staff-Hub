@@ -4,7 +4,7 @@ import { Heading } from "@/components/heading";
 import { AnnouncementGroups } from "@/components/announcement-groups";
 import { CalendarCheckBoard } from "@/components/calendar-check";
 import type { ActionItem, Announcement, CalendarCheck, CalendarEvent, CareNote, Meeting, Ministry, StaffMember } from "@/lib/data/types";
-import { formatFriendly, isClosedStatus } from "@/lib/domain/dates";
+import { formatFriendly, isClosedStatus, meetingLabel } from "@/lib/domain/dates";
 import { careActionLabel } from "@/lib/domain/care";
 
 export function ThisWeekView({
@@ -14,7 +14,9 @@ export function ThisWeekView({
   careNotes,
   archive,
   calendar,
+  today,
 }: {
+  today: Date;
   meeting: Meeting | null;
   announcements: Announcement[];
   items: ActionItem[];
@@ -36,7 +38,7 @@ export function ThisWeekView({
       <section className="card tone-meeting">
         <div className="card-head">
           <h2>{meeting.title}</h2>
-          <span>{formatFriendly(meeting.date)} · {meeting.status || "Upcoming"}</span>
+          <span>{formatFriendly(meeting.date)} · {meetingLabel(meeting, today)}</span>
         </div>
         {meeting.prayer ? (
           <>
@@ -111,7 +113,7 @@ export function ThisWeekView({
           {archive.map((row) => (
             <Link key={row.id} className="meeting-link" href={`/this-week/${row.id}`}>
               <strong>{row.title}</strong>
-              <span>{formatFriendly(row.date)} · {row.status || "Upcoming"}</span>
+              <span>{formatFriendly(row.date)} · {meetingLabel(row, today)}</span>
             </Link>
           ))}
         </section>

@@ -2,11 +2,17 @@ import { addUtcDays, formatFriendly, parseSheetDate, toSheetDate } from "@/lib/d
 import { HubError } from "@/lib/hub-error";
 
 /**
- * Calendar requests: a new event, a room reservation, or a change to
- * something already on the calendar. They go to the Calendar Owner in
- * Hub Settings, who puts them on the Planning Center calendar.
+ * Calendar requests: a churchwide event, a ministry event, a room
+ * reservation, or a change to something already on the calendar. They go to
+ * the Calendar Owner in Hub Settings, who puts them on the Planning Center calendar.
  */
-export const CALENDAR_REQUEST_TYPES = ["New event", "Room reservation", "Change or cancel"] as const;
+export const CALENDAR_REQUEST_TYPES = ["Churchwide event", "Ministry event", "Room reservation", "Change or cancel"] as const;
+export type CalendarRequestType = (typeof CALENDAR_REQUEST_TYPES)[number];
+
+/** The two kinds of new event. Only these ask about the public church calendar. */
+export function isNewEvent(type: string): boolean {
+  return type === "Churchwide event" || type === "Ministry event";
+}
 export const CALENDAR_REPEATS = ["Just once", "Every week", "Every other week", "Every month", "Other (see notes)"] as const;
 export const PUBLIC_CALENDAR_CHOICES = ["Not sure", "Yes", "No"] as const;
 
@@ -78,7 +84,9 @@ export function calendarRequestDraft(input: CalendarRequestInput, today: Date): 
   const type = CALENDAR_REQUEST_TYPES.find((item) => item === input.type.trim());
   if (!type) throw new HubError("Choose what kind of calendar request this is.");
   const title = clip(input.title, 200, "the name");
-  if (!title) throw new HubError(type === "Change or cancel" ? "Which event is changing?" : "What is the event called?");
+  if (!title) {
+    throw new HubError(type === "Change or cancel" ? "Which event is changing?" : type === "Room reservation" ? "What is the room for?" : "What is the event called?");
+  }
 
   if (!input.date.trim()) throw new HubError("Pick the date.");
   const neededBy = toSheetDate(input.date);
@@ -97,7 +105,7 @@ export function calendarRequestDraft(input: CalendarRequestInput, today: Date): 
   }
 
   const rooms = roomList(input.rooms, input.otherRoom);
-  if (type === "Room reservation" && rooms.length === 0) throw new HubError("Pick a room, or type one in.");
+  if (type === "Room reservation" && rooms.length === 0) throw new HubError("Pick the room you need.");
   const repeats = oneOf(input.repeats, CALENDAR_REPEATS, "Just once");
   const publicCalendar = oneOf(input.publicCalendar, PUBLIC_CALENDAR_CHOICES, "Not sure");
   const setup = clip(input.setup, 500, "the setup");
@@ -109,7 +117,7 @@ export function calendarRequestDraft(input: CalendarRequestInput, today: Date): 
     `When: ${when}`,
     repeats === "Just once" ? "" : `Repeats: ${repeats}`,
     `Rooms: ${rooms.length > 0 ? rooms.join(", ") : "None picked"}`,
-    type === "New event" ? `Public calendar: ${publicCalendar}` : "",
+    isNewEvent(type) ? `Public calendar: ${publicCalendar}` : "",
     setup ? `Setup: ${setup}` : "",
     notes ? `Notes: ${notes}` : "",
   ];

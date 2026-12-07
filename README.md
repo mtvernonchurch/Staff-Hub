@@ -51,11 +51,11 @@ If an earlier import is stuck, open the project → **Settings** → **Build and
 
 | Page | What staff do there |
 | --- | --- |
-| Home | **Needs you** first (requests waiting on you, overdue tasks, a Make a request button), the pinned note, your tasks, this week's announcements, the next 7 days of events and room reservations, workflows, Planning Center attendance, and ministry budgets |
-| Calendar | This week (Monday–Sunday events and announcements), this month (choose a day to see everything that day), and the Communications Calendar |
-| Meetings | The Meetings tab. The Monday list, each meeting's notes, and, for admins, Meeting mode |
+| Home | A greeting with the date and a Make a request button; three numbers (requests that need you, your open tasks, events today); **Needs you** when a request is waiting on you; the pinned note; your tasks as a checklist (tap the box to mark one done); Coming up (the next 7 days, each event with a date block and its room); this week's announcements; then, under More for you, Planning Center attendance, workflows, and ministry budgets |
+| Calendar | This week (Monday–Sunday events, who is out, and announcements), this month (Planning Center events with their rooms, Groups meetings, and approved time away; choose a day to see everything that day), and the Communications Calendar |
+| Meetings | The Meetings tab. This Monday (always the coming Monday's date), then later and past meetings, each meeting's notes, and, for admins, Meeting mode. A past meeting is labeled Past, never Upcoming |
 | Meeting mode | Admins only, opened from the Meetings tab. Live entry during Monday's 1:00 PM staff meeting, including announcement channels and the Communications Calendar |
-| Tasks | The one shared list (the **Action Items** tab). Filter mine or everyone's. Add, update, and mark done |
+| Tasks | The one shared list (the **Action Items** tab), with the requests waiting on you underneath. Filter mine or everyone's. Add, update, and mark done |
 | Sunday checklist | The areas copied from the checklist template for a meeting |
 | Announcements | What the church or the staff need to hear |
 | Resources | Quick links, shared folders, and pinned files. Admins edit the program tiles here. The files stay in Drive |
@@ -242,9 +242,23 @@ Workflow cards on Home are the ones assigned to the signed-in email. Sample mode
 
 Anyone can order office supplies from **Requests → Make a request → Office supplies**. The order goes to the person named in Hub Settings as **Office Supplies Owner** (set it on the Requests page as an admin). That person gets an alert, sees the order under **Needs you**, and moves it to **Ordered** and then **Done**; the person who asked hears about each step. Supply orders live on the Requests tab with `Office supplies` in the Needed column. If no owner is set, orders go to every admin.
 
+## Social media requests
+
+Anyone can ask for a Facebook or Instagram post from **Requests → Make a request → Social media post**. This is separate from **Graphics**, which is for having a graphic, slide, video, or print piece made. The form asks what the post is about, the ministry (optional), where to post it, the day to post it (or **No specific date**), what it should say, and an optional link to a graphic or photo.
+
+The request goes to the person named in Hub Settings as **Social Media Owner** (set it on the Requests page as an admin). That person gets an alert, sees it under **Needs you** and on their Tasks page, moves it to **In progress** while writing it, and **Done** once it's posted or scheduled (or **Declined**). The person who asked hears each step. Social media requests live on the Requests tab with `Social media` in the Needed column and the post date in Needed By. If no owner is set, they go to every admin.
+
+## Requests with no specific date
+
+The general, graphics, social media, and office supply forms have a **No specific date** box under the date. Ticking it sends the request with a blank Needed By, shown as "no set date". The graphics form's event date is optional too, since not every graphic is for an event.
+
+## Time away approval
+
+Time away goes to the person named in Hub Settings as **Time Away Approver** (set it on the Requests page as an admin). Only they get the alert, see it under **Needs you**, and can approve or deny it. Nobody approves their own time away: when the approver asks for time off, any other admin decides. With no approver set, any admin other than the person asking decides. Once approved, it shows on the **Calendar**: under This Week as "Out this week", and on each day in This Month. The calendar shows who is out and who is covering, not the kind of time away.
+
 ## Calendar requests
 
-Anyone can ask for a new event, a room reservation, or a change from **Requests → Make a request → Calendar or room**. The form asks for the date, start and end time (or All day), rooms, whether it repeats, whether a new event should show on the public church calendar, setup, and notes. The room list comes from Planning Center Calendar (`GET https://api.planningcenteronline.com/calendar/v2/resources` with `where[kind]=Room`); if it doesn't load, people type the room instead. Sending a request does not book anything in Planning Center.
+Anyone can ask for an event, a room reservation, or a change from **Requests → Make a request → Calendar or room**. The form starts with **What is this**: Churchwide event, Ministry event, Room reservation, or Change or cancel. Choosing Room reservation shows a room dropdown (with "Another room or place" to type one in). The form also asks for the date, start and end time (or All day), whether it repeats, whether a new event should show on the public church calendar, setup, and notes; a change or cancel asks what is changing. The room list comes from Planning Center Calendar (`GET https://api.planningcenteronline.com/calendar/v2/resources` with `where[kind]=Room`); if it doesn't load, people type the room instead. Sending a request does not book anything in Planning Center.
 
 The request goes to the person named in Hub Settings as **Calendar Owner** (set it on the Requests page as an admin). That person gets an alert, sees it under **Needs you**, adds it to the Planning Center calendar by hand, then marks it **Done** (or **Declined**); the person who asked hears either way. Calendar requests live on the Requests tab with `Calendar` in the Needed column and the event date in Needed By. If no owner is set, they go to every admin.
 

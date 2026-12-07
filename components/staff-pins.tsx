@@ -5,6 +5,7 @@ import { formatFriendly, toInputDate } from "@/lib/domain/dates";
 import { hiddenStaffPins, isUrgentPin, visibleStaffPins } from "@/lib/domain/pins";
 import { namesMatch } from "@/lib/domain/people";
 import { OutLink } from "@/components/ui";
+import { SubmitButton } from "@/components/submit-button";
 
 export function StaffPinBoard({
   pins,
@@ -81,7 +82,7 @@ function PinCard({
           <form action={acknowledgeStaffPinAction}>
             <input type="hidden" name="returnTo" value={returnTo} />
             <input type="hidden" name="id" value={pin.id} />
-            <button className="btn btn-small" type="submit">Got it</button>
+            <SubmitButton className="btn btn-small">Got it</SubmitButton>
           </form>
         )}
       </div>
@@ -93,7 +94,7 @@ function PinCard({
           <form action={deleteStaffPinAction}>
             <input type="hidden" name="returnTo" value={returnTo} />
             <input type="hidden" name="id" value={pin.id} />
-            <button className="btn" type="submit">Remove</button>
+            <SubmitButton className="btn">Remove</SubmitButton>
           </form>
         </details>
       ) : null}
@@ -126,7 +127,7 @@ function PinFields({
       <label className="field">Show until <span>optional</span>
         <input type="date" name="showUntil" defaultValue={toInputDate(pin?.showUntil ?? "")} />
       </label>
-      <button className="btn btn-primary" type="submit">{pin ? "Save" : "Pin it"}</button>
+      <SubmitButton className="btn btn-primary">{pin ? "Save" : "Pin it"}</SubmitButton>
     </form>
   );
 }

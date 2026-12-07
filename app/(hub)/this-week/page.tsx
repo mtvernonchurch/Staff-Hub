@@ -8,15 +8,16 @@ import { Heading } from "@/components/heading";
 import { HomeAnnouncements } from "@/components/home-announcements";
 import { MonthCalendar } from "@/components/month-calendar";
 import { PageHeader } from "@/components/ui";
-import { pcoDayItems, sheetDayItems } from "@/lib/calendar/items";
+import { awayDayItems, pcoDayItems, sheetDayItems, withoutRepeats } from "@/lib/calendar/items";
 import { sheetCalendarSource } from "@/lib/calendar/source";
 import { isAdmin } from "@/lib/domain/access";
 import { eventsInMonth, eventsInWeek, mondayWeek } from "@/lib/domain/calendar";
-import { chicagoToday, formatFriendly, formatUsDate } from "@/lib/domain/dates";
+import { addUtcDays, chicagoToday, formatFriendly, formatUsDate } from "@/lib/domain/dates";
+import { awayBetween } from "@/lib/domain/desk";
 import { announcementsForMeeting, thisWeekMeeting } from "@/lib/domain/view";
 import { loadMonthCalendar } from "@/lib/pco/load";
 import { requireStaff } from "@/lib/session";
-import type { CalendarEvent } from "@/lib/data/types";
+import type { CalendarEvent, TimeAway } from "@/lib/data/types";
 
 export const metadata = { title: "Calendar" };
 
@@ -25,14 +26,16 @@ export default async function ThisWeekPage() {
   const today = chicagoToday();
   const todayLabel = formatUsDate(today);
   const week = mondayWeek(today);
-  const [meetings, announcements, people, ministries, calendarEvents, calendarChecks] = await Promise.all([
+  const [meetings, announcements, people, ministries, calendarEvents, calendarChecks, away] = await Promise.all([
     store.listMeetings(),
     store.listAnnouncements(),
     store.listStaff(),
     store.listMinistries(),
     sheetCalendarSource(store).listEvents(),
     store.listCalendarChecks(),
+    store.listTimeAway(),
   ]);
+  const outThisWeek = awayBetween(away, week.start, week.end);
   const meeting = thisWeekMeeting(meetings, today);
   const weekNews = meeting ? announcementsForMeeting(announcements, meeting) : [];
 
@@ -58,10 +61,11 @@ export default async function ThisWeekPage() {
           <Heading icon={CalendarDays}>This Week</Heading>
           <p className="hint">{formatFriendly(formatUsDate(week.start))} – {formatFriendly(formatUsDate(week.end))}</p>
           <WeekEvents events={eventsInWeek(calendarEvents, week)} />
+          <OutThisWeek rows={outThisWeek} />
           <HomeAnnouncements rows={weekNews} />
         </section>
         <Suspense fallback={<Pending title="this month" />}>
-          <MonthSection today={today} todayLabel={todayLabel} sheetEvents={eventsInMonth(calendarEvents, today)} />
+          <MonthSection today={today} todayLabel={todayLabel} sheetEvents={eventsInMonth(calendarEvents, today)} away={away} />
         </Suspense>
         <section className="card section-anchor" id="communications">
           <Heading icon={Megaphone}>Communications Calendar</Heading>
@@ -79,16 +83,39 @@ export default async function ThisWeekPage() {
   );
 }
 
-async function MonthSection({ today, todayLabel, sheetEvents }: { today: Date; todayLabel: string; sheetEvents: CalendarEvent[] }) {
+/** Staff with approved time away this week. Who and when, not why. */
+function OutThisWeek({ rows }: { rows: TimeAway[] }) {
+  if (rows.length === 0) return null;
+  return (
+    <div className="out-this-week">
+      <h3 className="day-label">Out this week</h3>
+      <ul className="plain-list">
+        {rows.map((row) => (
+          <li key={row.id}>
+            <strong>{row.requestedBy}</strong>{" "}
+            {formatFriendly(row.start)}{row.end && row.end !== row.start ? ` – ${formatFriendly(row.end)}` : ""}
+            {row.halfDay ? " (half day)" : ""}
+            {row.coverage ? ` · ${row.coverage} is covering` : ""}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+async function MonthSection({ today, todayLabel, sheetEvents, away }: { today: Date; todayLabel: string; sheetEvents: CalendarEvent[]; away: TimeAway[] }) {
   const loaded = await loadMonthCalendar(today);
-  const items = [...sheetDayItems(sheetEvents), ...(loaded.ok ? pcoDayItems(loaded.data) : [])];
+  const pcoItems = loaded.ok ? pcoDayItems(loaded.data) : [];
+  const monthStart = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1));
+  const monthEnd = addUtcDays(new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + 1, 1)), -1);
+  const items = [...withoutRepeats(sheetDayItems(sheetEvents), pcoItems), ...pcoItems, ...awayDayItems(away, monthStart, monthEnd)];
   return (
     <section className="card section-anchor" id="this-month">
       <div className="card-head">
         <Heading icon={Calendar}>This Month</Heading>
         {loaded.ok && loaded.sample ? <span className="sample-chip">Sample</span> : null}
       </div>
-      <p className="hint">Events, room reservations, Groups, and the church calendar. Choose a day to see the time, the room, and the source.</p>
+      <p className="hint">Events from Planning Center with their rooms, Groups meetings, and approved time away. Choose a day to see the time and the room.</p>
       {loaded.ok && loaded.warning ? <p className="banner banner-error" role="alert">{loaded.warning}</p> : null}
       {loaded.ok ? null : <p className="banner banner-error" role="alert">{loaded.message} The church calendar is still shown.</p>}
       <MonthCalendar items={items} todayLabel={todayLabel} />
