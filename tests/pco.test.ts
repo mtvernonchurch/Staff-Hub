@@ -327,9 +327,9 @@ describe("sample Planning Center data", () => {
   it("shows the next 7 days of events with their rooms, and leaves Groups off the home list", () => {
     const events = sampleUpcomingEvents(today);
     expect(events.every((event) => event.name.startsWith("Sample "))).toBe(true);
-    expect(homeEvents(events, today).map((event) => event.name)).toEqual(["Sample staff lunch", "Sample staff meeting", "Sample Sunday worship"]);
-    expect(homeEvents(events, today).map((event) => event.source)).toEqual(["event", "event", "event"]);
-    expect(homeEvents(events, today).map((event) => event.rooms)).toEqual([["Office"], ["Fellowship Hall"], ["Kids hallway", "Worship room"]]);
+    expect(homeEvents(events, today).map((event) => event.name)).toEqual(["Sample staff lunch", "Sample staff meeting", "Sample football banquet", "Sample Sunday worship"]);
+    expect(homeEvents(events, today).map((event) => event.source)).toEqual(["event", "event", "event", "event"]);
+    expect(homeEvents(events, today).map((event) => event.rooms)).toEqual([["Office"], ["Fellowship Hall"], [], ["Kids hallway", "Worship room"]]);
     expect(homeEvents(events, today).some((event) => event.source === "group")).toBe(false);
     expect(homeEvents(events, today).map((event) => event.name)).not.toContain("Sample choir night");
     expect(eventsWithinDays(events, today, 30).map((event) => event.name)).toContain("Sample choir night");

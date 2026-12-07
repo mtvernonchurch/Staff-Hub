@@ -7,15 +7,16 @@ export function sampleUpcomingEvents(today: Date): UpcomingEvent[] {
   const rows: Array<{ offset: number; name: string; location: string; source: UpcomingEvent["source"]; rooms?: string[]; allDay?: boolean }> = [
     { offset: 0, name: "Sample staff lunch", location: "", source: "event", rooms: ["Office"] },
     { offset: 1, name: "Sample staff meeting", location: church, source: "event", rooms: ["Fellowship Hall"] },
+    { offset: 1, name: "Sample football banquet", location: "", source: "event", allDay: true },
     { offset: 2, name: "Sample men's breakfast", location: "Men's group", source: "group" },
     { offset: 6, name: "Sample Sunday worship", location: church, source: "event", rooms: ["Kids hallway", "Worship room"] },
     { offset: 10, name: "Sample kids rehearsal", location: "", source: "event", rooms: ["Kids hallway"] },
     { offset: 20, name: "Sample choir night", location: "Choir room - 200 Mt Vernon Rd, Columbus, MS 39702", source: "event" },
   ];
-  return rows.map((row) => {
+  return rows.map((row, index) => {
     const day = addUtcDays(today, row.offset);
     return {
-      id: `sample_${row.source}_${row.offset}`,
+      id: `sample_${row.source}_${row.offset}_${index}`,
       name: row.name,
       startsAt: noonChicago(day),
       endsAt: "",
