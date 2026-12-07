@@ -1,6 +1,6 @@
 "use client";
 
-import type { ButtonHTMLAttributes } from "react";
+import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 
 /**
@@ -12,7 +12,7 @@ export function SubmitButton({
   pendingLabel = "Saving…",
   disabled,
   ...rest
-}: Omit<ButtonHTMLAttributes<HTMLButtonElement>, "type"> & { pendingLabel?: string }) {
+}: Omit<ButtonHTMLAttributes<HTMLButtonElement>, "type"> & { pendingLabel?: ReactNode }) {
   const { pending } = useFormStatus();
   return (
     <button {...rest} type="submit" disabled={disabled || pending} aria-busy={pending || undefined}>

@@ -22,6 +22,13 @@ export function chicagoToday(now = new Date()): Date {
   return new Date(Date.UTC(year, month - 1, day));
 }
 
+/** "Good morning" before noon, "Good afternoon" until 5, then "Good evening". Pass the Columbus hour. */
+export function greetingFor(hour: number): string {
+  if (hour < 12) return "Good morning";
+  if (hour < 17) return "Good afternoon";
+  return "Good evening";
+}
+
 export function addUtcDays(date: Date, days: number): Date {
   return new Date(date.getTime() + days * DAY_MS);
 }

@@ -1,9 +1,11 @@
-import { Bell, GitBranch, Inbox, Megaphone, SquareCheck } from "lucide-react";
+import { Bell, CalendarDays, Check, GitBranch, Inbox, Megaphone, SquareCheck, type LucideIcon } from "lucide-react";
+import { setActionStatusAction } from "@/app/(hub)/actions";
 import Link from "next/link";
 import { MinistryBudgetCard } from "@/components/budget-card";
 import { Heading } from "@/components/heading";
 import { HomeAnnouncements } from "@/components/home-announcements";
-import { ActionItemForm, ActionList } from "@/components/records";
+import { ActionItemForm } from "@/components/records";
+import { SubmitButton } from "@/components/submit-button";
 import { StaffPinBoard } from "@/components/staff-pins";
 import { UpcomingEventsCard } from "@/components/upcoming-events";
 import { StatusChip } from "@/components/status-chip";
@@ -13,7 +15,7 @@ import { WorkflowList } from "@/components/workflow-list";
 import { monthKey } from "@/lib/budgets/access";
 import { loadBudgetView } from "@/lib/budgets/view";
 import { isAdmin } from "@/lib/domain/access";
-import { addUtcDays, formatFriendly, isOverdue, parseSheetDate } from "@/lib/domain/dates";
+import { addUtcDays, formatFriendly, formatUsDate, isOverdue, parseSheetDate, sameDay } from "@/lib/domain/dates";
 import { normalizeEmail } from "@/lib/domain/people";
 import { KIND_LABEL, deskRows } from "@/lib/domain/request-desk";
 import { announcementsForMeeting, myOpenItems, thisWeekMeeting } from "@/lib/domain/view";
@@ -54,16 +56,59 @@ export async function HomeAnnouncementsSection({ store, today }: { store: HubSto
   );
 }
 
+/** How many to show on Home before "See all". The Tasks page has the full list, with Start and Edit. */
+const HOME_TASKS = 6;
+
+/** Your open tasks as a checklist: tap the box to mark one done. */
 export async function HomeTasks({ store, actor, today }: { store: HubStore; actor: StaffMember; today: Date }) {
   const [items, meetings, people] = await Promise.all([store.listActionItems(), store.listMeetings(), store.listStaff()]);
   const open = myOpenItems(items, actor.name, today);
+  const todayLabel = formatUsDate(today);
+  const shown = open.slice(0, HOME_TASKS);
   return (
-    <section className="card tone-action">
+    <section className="card home-tasks" aria-labelledby="home-tasks-title">
       <div className="card-head">
-        <Heading icon={SquareCheck}>Your tasks</Heading>
-        <Link href="/action-items">All tasks</Link>
+        <div>
+          <h2 id="home-tasks-title">Your tasks</h2>
+          <p className="hint">{open.length === 0 ? "All done" : open.length === 1 ? "1 left" : `${open.length} left`}</p>
+        </div>
+        <Link href="/action-items">View all</Link>
       </div>
-      <ActionList items={open} actor={actor} staff={people} meetings={meetings} today={today} returnTo="/" />
+      {open.length === 0 ? <p className="empty">Nothing on your list right now.</p> : (
+        <ul className="tick-list">
+          {shown.map((item) => {
+            const overdue = isOverdue(item.due, item.status, today);
+            const dueToday = !overdue && sameDay(item.due, todayLabel);
+            const meta = [
+              item.ministry,
+              item.due ? `Due ${formatFriendly(item.due)}` : "No due date",
+              item.status === "In progress" ? "In progress" : "",
+            ].filter(Boolean).join(" · ");
+            return (
+              <li key={item.id} className="tick-row">
+                <form action={setActionStatusAction}>
+                  <input type="hidden" name="returnTo" value="/" />
+                  <input type="hidden" name="id" value={item.id} />
+                  <input type="hidden" name="status" value="Done" />
+                  <SubmitButton
+                    className="tick-box"
+                    aria-label={`Mark done: ${item.action}`}
+                    pendingLabel={<span className="box is-checked"><Check aria-hidden size={16} strokeWidth={3} /></span>}
+                  >
+                    <span className="box" />
+                  </SubmitButton>
+                </form>
+                <div className="tick-text">
+                  <p className="tick-title">{item.action}</p>
+                  <p className="tick-meta">{meta}</p>
+                </div>
+                {overdue ? <span className="chip chip-overdue">Overdue</span> : dueToday ? <span className="chip chip-today">Today</span> : null}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {open.length > shown.length ? <p className="hint"><Link href="/action-items">See all {open.length} tasks</Link></p> : null}
       <details>
         <summary>Add a task</summary>
         <ActionItemForm actor={actor} staff={people} meetings={meetings} returnTo="/" />
@@ -72,10 +117,47 @@ export async function HomeTasks({ store, actor, today }: { store: HubStore; acto
   );
 }
 
+function Tile({ href, icon: Icon, value, label, note, tone }: { href: string; icon: LucideIcon; value: string; label: string; note?: string; tone: "mint" | "sand" | "sky" }) {
+  return (
+    <Link className="stat-tile" href={href}>
+      <span className={`stat-icon stat-${tone}`} aria-hidden><Icon size={19} strokeWidth={2} /></span>
+      <span className="stat-words">
+        <strong className="stat-value">{value}</strong>
+        <span className="stat-label">{label}</span>
+        {note ? <span className="stat-note">{note}</span> : null}
+      </span>
+    </Link>
+  );
+}
+
+/** Three numbers at the top of Home: requests waiting on you, your open tasks, and today's events. */
+export async function HomeTiles({ store, actor, today }: { store: HubStore; actor: StaffMember; today: Date }) {
+  const [requests, graphics, away, items, approver, calendar] = await Promise.all([
+    store.listRequests(),
+    store.listGraphicsRequests(),
+    store.listTimeAway(),
+    store.listActionItems(),
+    awayApprover({ store }),
+    loadHomeCalendar(today),
+  ]);
+  const waiting = deskRows(requests, graphics, away, today, { awayApprover: approver }).filter((row) => row.waitingOn(actor)).length;
+  const open = myOpenItems(items, actor.name, today);
+  const overdue = open.filter((item) => isOverdue(item.due, item.status, today)).length;
+  const todayLabel = formatUsDate(today);
+  const events = calendar.ok ? calendar.data.filter((event) => event.day === todayLabel).length : null;
+  return (
+    <section className="stat-tiles" aria-label="At a glance">
+      <Tile href="/requests" icon={Inbox} value={String(waiting)} label="Need you" tone="mint" />
+      <Tile href="/action-items" icon={SquareCheck} value={String(open.length)} label="Open tasks" note={overdue ? `${overdue} overdue` : undefined} tone="sand" />
+      <Tile href="/this-week" icon={CalendarDays} value={events === null ? "–" : String(events)} label="Events today" tone="sky" />
+    </section>
+  );
+}
+
 export async function HomeCalendarSection({ today }: { today: Date }) {
   const upcoming = await loadHomeCalendar(today);
   if (!upcoming.ok) return <p className="banner banner-error" role="alert">{upcoming.message}</p>;
-  return <UpcomingEventsCard events={upcoming.data} sample={upcoming.sample} />;
+  return <UpcomingEventsCard events={upcoming.data} sample={upcoming.sample} heading="Coming up" moreHref="/upcoming" />;
 }
 
 export async function HomeWorkflows({ email }: { email: string }) {
@@ -110,18 +192,25 @@ export async function HomeBudgets({ store, actor, today }: { store: HubStore; ac
  * ask for something. Requests of every kind, plus how many tasks are overdue.
  */
 export async function HomeNeedsYou({ store, actor, today }: { store: HubStore; actor: StaffMember; today: Date }) {
-  const [requests, graphics, away, items, prefs, approver] = await Promise.all([
+  const [requests, graphics, away, prefs, approver] = await Promise.all([
     store.listRequests(),
     store.listGraphicsRequests(),
     store.listTimeAway(),
-    store.listActionItems(),
     store.listNotificationPrefs(),
     awayApprover({ store }),
   ]);
   const waiting = deskRows(requests, graphics, away, today, { awayApprover: approver }).filter((row) => row.waitingOn(actor));
-  const overdue = myOpenItems(items, actor.name, today).filter((item) => isOverdue(item.due, item.status, today));
   const alertsSet = prefs.some((row) => row.email === normalizeEmail(actor.email));
   const shown = waiting.slice(0, 4);
+  // The tiles already say how many tasks are open and overdue. This card only shows when a request is waiting on you.
+  if (waiting.length === 0) {
+    return alertsSet ? null : (
+      <Link className="alerts-nudge" href="/notifications">
+        <Bell aria-hidden size={16} />
+        <span><strong>Turn on alerts</strong> so requests and tasks reach you by email or on your phone.</span>
+      </Link>
+    );
+  }
   return (
     <section className="card needs-you" aria-labelledby="needs-you-title">
       <div className="card-head">
@@ -129,9 +218,8 @@ export async function HomeNeedsYou({ store, actor, today }: { store: HubStore; a
           <Inbox aria-hidden size={18} strokeWidth={2} />
           <span>Needs you</span>
         </h2>
-        <Link className="btn btn-primary btn-small" href="/requests">Make a request</Link>
+        <Link href="/requests">All requests</Link>
       </div>
-      {waiting.length === 0 && overdue.length === 0 ? <p className="empty">You&apos;re all caught up.</p> : null}
       {shown.map((row) => (
         <Link key={`${row.kind}-${row.id}`} href={row.href} className="meeting-link desk-row">
           <span className="desk-row-top">
@@ -147,12 +235,6 @@ export async function HomeNeedsYou({ store, actor, today }: { store: HubStore; a
       ))}
       {waiting.length > shown.length ? (
         <Link className="meeting-link" href="/requests">See all {waiting.length} requests waiting on you</Link>
-      ) : null}
-      {overdue.length ? (
-        <Link className="meeting-link needs-overdue" href="/action-items">
-          <strong>{overdue.length === 1 ? "1 task is overdue" : `${overdue.length} tasks are overdue`}</strong>
-          <span>Open your tasks to update or finish {overdue.length === 1 ? "it" : "them"}.</span>
-        </Link>
       ) : null}
       {!alertsSet ? (
         <Link className="alerts-nudge" href="/notifications">

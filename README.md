@@ -51,7 +51,7 @@ If an earlier import is stuck, open the project → **Settings** → **Build and
 
 | Page | What staff do there |
 | --- | --- |
-| Home | **Needs you** first (requests waiting on you, overdue tasks, a Make a request button), the pinned note, your tasks, this week's announcements, the next 7 days of events with the room each one is in, workflows, Planning Center attendance, and ministry budgets |
+| Home | A greeting with the date and a Make a request button; three numbers (requests that need you, your open tasks, events today); **Needs you** when a request is waiting on you; the pinned note; your tasks as a checklist (tap the box to mark one done); Coming up (the next 7 days, each event with a date block and its room); this week's announcements; then, under More for you, Planning Center attendance, workflows, and ministry budgets |
 | Calendar | This week (Monday–Sunday events, who is out, and announcements), this month (Planning Center events with their rooms, Groups meetings, and approved time away; choose a day to see everything that day), and the Communications Calendar |
 | Meetings | The Meetings tab. This Monday (always the coming Monday's date), then later and past meetings, each meeting's notes, and, for admins, Meeting mode. A past meeting is labeled Past, never Upcoming |
 | Meeting mode | Admins only, opened from the Meetings tab. Live entry during Monday's 1:00 PM staff meeting, including announcement channels and the Communications Calendar |

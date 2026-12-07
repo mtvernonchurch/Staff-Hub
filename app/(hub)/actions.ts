@@ -62,7 +62,7 @@ export async function createActionItemAction(formData: FormData) {
 export async function setActionStatusAction(formData: FormData) {
   const returnTo = safeReturnTo(formData.get("returnTo"), "/action-items");
   const status = field(formData, "status");
-  await run(returnTo, status === "Done" ? "Marked done." : "Updated.", async () => {
+  await run(returnTo, status === "Done" ? "Marked done. To undo it, open Tasks and choose Done." : "Updated.", async () => {
     const { staff, store } = await requireStaff();
     await updateActionItem({ store, actor: staff }, field(formData, "id"), { status });
   });
