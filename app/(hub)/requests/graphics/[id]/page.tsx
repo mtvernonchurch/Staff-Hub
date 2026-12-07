@@ -8,6 +8,7 @@ import { GRAPHICS_STATUSES, isShortNotice, splitList } from "@/lib/domain/desk";
 import { chicagoToday, formatFriendly } from "@/lib/domain/dates";
 import { namesMatch } from "@/lib/domain/people";
 import { requireStaff } from "@/lib/session";
+import { SubmitButton } from "@/components/submit-button";
 
 export const metadata = { title: "Graphics request" };
 
@@ -63,7 +64,7 @@ export default async function GraphicsRequestPage({
                 {GRAPHICS_STATUSES.map((status) => <option key={status}>{status}</option>)}
               </select>
             </label>
-            <button className="btn btn-primary" type="submit">Save</button>
+            <SubmitButton className="btn btn-primary">Save</SubmitButton>
           </form>
         ) : (
           <p className="hint">You can see the status here. The assigned person updates it.</p>

@@ -4,8 +4,7 @@ import { Heading } from "@/components/heading";
 import { chicagoTime, groupEventsByDay } from "@/lib/pco/map";
 import type { UpcomingEvent } from "@/lib/pco/types";
 import { formatFriendly } from "@/lib/domain/dates";
-
-const SOURCE_LABEL = { event: "Event", room: "Room", group: "Group" } as const;
+import { eventPlace } from "@/lib/calendar/items";
 
 export function UpcomingEventsCard({
   events,
@@ -22,8 +21,8 @@ export function UpcomingEventsCard({
 }) {
   const groups = groupEventsByDay(events.filter((event) => event.source !== "group"));
   const note = hint ?? (sample
-    ? "The next 7 days. Sample events and room reservations, not the live church calendar."
-    : "The next 7 days. Events and room reservations.");
+    ? "The next 7 days. Sample events, not the live church calendar."
+    : "The next 7 days, with the room each event is in.");
   return (
     <section className="card">
       <div className="card-head">
@@ -40,8 +39,7 @@ export function UpcomingEventsCard({
                 <h3>{event.name}</h3>
                 <p className="meta">
                   <span>{event.allDay ? "All day" : chicagoTime(event.startsAt)}</span>
-                  {event.location ? <span>{event.location}</span> : null}
-                  <span className={`chip source-${event.source}`}>{SOURCE_LABEL[event.source]}</span>
+                  {eventPlace(event) ? <span>{eventPlace(event)}</span> : null}
                 </p>
               </div>
             </article>

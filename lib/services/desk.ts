@@ -2,6 +2,7 @@ import type { GraphicsRequest, StaffMember, TimeAway, WorkStatus } from "@/lib/d
 import type { Deps } from "@/lib/services/hub";
 import { isAdmin } from "@/lib/domain/access";
 import {
+  AWAY_APPROVER_SETTING,
   AWAY_KINDS,
   GRAPHICS_NEEDS,
   GRAPHICS_OWNER_SETTING,
@@ -9,8 +10,11 @@ import {
   GRAPHICS_STATUSES,
   CALENDAR_OWNER_SETTING,
   MAINTENANCE_OWNER_SETTING,
+  SOCIAL_OWNER_SETTING,
   SUPPLIES_OWNER_SETTING,
   WORK_PLACES,
+  awayWaitingOn,
+  decidesAway,
   splitList,
 } from "@/lib/domain/desk";
 import { chicagoToday, formatUsDate, parseSheetDate, sameDay, toSheetDate } from "@/lib/domain/dates";
@@ -106,6 +110,29 @@ export async function setMaintenanceOwner(deps: Deps, name: string): Promise<voi
   await setOwnerSetting(deps, MAINTENANCE_OWNER_SETTING, name, "maintenance requests");
 }
 
+export async function socialOwner(deps: Pick<Deps, "store">): Promise<string> {
+  return ownerSetting(deps, SOCIAL_OWNER_SETTING);
+}
+
+export async function setSocialOwner(deps: Deps, name: string): Promise<void> {
+  await setOwnerSetting(deps, SOCIAL_OWNER_SETTING, name, "social media requests");
+}
+
+/** Who approves time away, if they are still on staff. Blank means any admin. */
+export async function awayApprover(deps: Pick<Deps, "store">): Promise<string> {
+  const name = await ownerSetting(deps, AWAY_APPROVER_SETTING);
+  if (!name) return "";
+  const staff = await deps.store.listStaff();
+  return staff.find((person) => person.active && namesMatch(person.name, name))?.name ?? "";
+}
+
+export async function setAwayApprover(deps: Deps, name: string): Promise<void> {
+  assertActive(deps.actor);
+  if (!isAdmin(deps.actor)) throw new HubError("Only an admin can choose who approves time away.");
+  const approver = await activeOwner(deps, name);
+  await deps.store.setSetting(AWAY_APPROVER_SETTING, approver);
+}
+
 export async function createGraphicsRequest(
   deps: Deps,
   input: {
@@ -126,8 +153,8 @@ export async function createGraphicsRequest(
   if (ministries.length > 0 && !ministries.some((row) => namesMatch(row.ministry, ministry))) {
     throw new HubError("Choose a ministry from the list.");
   }
-  const event = limit(input.event, 160, "Event name");
-  if (!event) throw new HubError("Name the event.");
+  const event = limit(input.event, 160, "What it's for");
+  if (!event) throw new HubError("Say what the graphic is for.");
   const description = limit(input.description, 2000, "Description");
   if (!description) throw new HubError("Add the copy or a description of what you need.");
   const configured = await graphicsOwner(deps);
@@ -143,8 +170,9 @@ export async function createGraphicsRequest(
     needed: picked(input.needed, GRAPHICS_NEEDS, "thing you need"),
     platforms: picked(input.platforms, GRAPHICS_PLATFORMS, "platform"),
     event,
-    eventDate: toSheetDate(input.eventDate),
-    neededBy: toSheetDate(input.neededBy),
+    // Either date can be left blank: not every graphic is for an event, and some have no deadline.
+    eventDate: input.eventDate.trim() ? toSheetDate(input.eventDate) : "",
+    neededBy: input.neededBy.trim() ? toSheetDate(input.neededBy) : "",
     description,
     links: httpsList(input.links),
     status: "New",
@@ -210,16 +238,21 @@ export async function createTimeAway(
     updated: day(deps),
   };
   await deps.store.createTimeAway(row);
-  await announce(deps, { type: "away.created", away: row });
+  await announce(deps, { type: "away.created", away: row, approver: await awayApprover(deps) });
   return row;
 }
 
 export async function decideTimeAway(deps: Deps, id: string, status: string): Promise<void> {
   assertActive(deps.actor);
-  if (!isAdmin(deps.actor)) throw new HubError("Only an admin can approve or deny time away.");
   if (status !== "Approved" && status !== "Denied") throw new HubError("Approve or deny the request.");
   const existing = (await deps.store.listTimeAway()).find((row) => row.id === id);
   if (!existing) throw new HubError("That time away request is no longer on the list.");
+  const approver = await awayApprover(deps);
+  if (!decidesAway(deps.actor, existing, approver)) {
+    throw new HubError(namesMatch(deps.actor.name, existing.requestedBy)
+      ? "Someone else approves your own time away."
+      : `This request goes to ${awayWaitingOn(existing, approver)} to approve.`);
+  }
   if (existing.status !== "Pending") throw new HubError("This request has already been decided.");
   await deps.store.updateTimeAway(id, { status, updated: day(deps) });
   await announce(deps, { type: "away.decided", away: { ...existing, status } });

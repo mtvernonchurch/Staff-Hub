@@ -2,9 +2,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { decideTimeAwayAction } from "@/app/(hub)/extra-actions";
 import { Flash, PageHeader } from "@/components/ui";
-import { isAdmin } from "@/lib/domain/access";
 import { formatFriendly } from "@/lib/domain/dates";
+import { awayWaitingOn, decidesAway } from "@/lib/domain/desk";
 import { requireStaff } from "@/lib/session";
+import { awayApprover } from "@/lib/services/desk";
+import { SubmitButton } from "@/components/submit-button";
 
 export const metadata = { title: "Time away" };
 
@@ -18,9 +20,10 @@ export default async function TimeAwayPage({
   const { id } = await params;
   const query = await searchParams;
   const { staff, store } = await requireStaff();
-  const request = (await store.listTimeAway()).find((row) => row.id === id);
+  const [rows, approver] = await Promise.all([store.listTimeAway(), awayApprover({ store })]);
+  const request = rows.find((row) => row.id === id);
   if (!request) notFound();
-  const admin = isAdmin(staff);
+  const decides = decidesAway(staff, request, approver);
 
   return (
     <>
@@ -37,20 +40,21 @@ export default async function TimeAwayPage({
           {request.coverage ? <span>Covered by {request.coverage}</span> : <span>No coverage named</span>}
         </p>
         {request.notes ? <p className="prose">{request.notes}</p> : null}
-        <p><strong>Status. </strong>{request.status}</p>
-        {admin && request.status === "Pending" ? (
+        <p><strong>Status. </strong>{request.status}{request.status === "Pending" ? ` · waiting on ${awayWaitingOn(request, approver)}` : ""}</p>
+        {request.status === "Approved" ? <p className="hint">It&apos;s on the <Link href="/this-week">Calendar</Link> for the staff to see.</p> : null}
+        {decides && request.status === "Pending" ? (
           <div className="button-row">
             <form action={decideTimeAwayAction}>
               <input type="hidden" name="returnTo" value={`/requests/away/${request.id}`} />
               <input type="hidden" name="id" value={request.id} />
               <input type="hidden" name="status" value="Approved" />
-              <button className="btn btn-primary" type="submit">Approve</button>
+              <SubmitButton className="btn btn-primary">Approve</SubmitButton>
             </form>
             <form action={decideTimeAwayAction}>
               <input type="hidden" name="returnTo" value={`/requests/away/${request.id}`} />
               <input type="hidden" name="id" value={request.id} />
               <input type="hidden" name="status" value="Denied" />
-              <button className="btn" type="submit">Deny</button>
+              <SubmitButton className="btn">Deny</SubmitButton>
             </form>
           </div>
         ) : null}

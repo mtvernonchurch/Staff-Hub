@@ -47,9 +47,9 @@ describe("calendar request write-up", () => {
   });
 
   it("asks about the public calendar only for new events, and notes repeats", () => {
-    const draft = calendarRequestDraft({ ...base, type: "New event", rooms: [], allDay: true, start: "", end: "", repeats: "Every week", publicCalendar: "Yes" }, today);
+    const draft = calendarRequestDraft({ ...base, type: "Churchwide event", rooms: [], allDay: true, start: "", end: "", repeats: "Every week", publicCalendar: "Yes" }, today);
     expect(draft.details).toBe(
-      ["Type: New event", "When: Fri, Dec 11, all day", "Repeats: Every week", "Rooms: None picked", "Public calendar: Yes"].join("\n"),
+      ["Type: Churchwide event", "When: Fri, Dec 11, all day", "Repeats: Every week", "Rooms: None picked", "Public calendar: Yes"].join("\n"),
     );
   });
 
@@ -61,12 +61,13 @@ describe("calendar request write-up", () => {
 
   it("stops requests that are missing what the calendar needs", () => {
     expect(() => calendarRequestDraft({ ...base, type: "Something" }, today)).toThrow(/what kind/);
-    expect(() => calendarRequestDraft({ ...base, title: " " }, today)).toThrow(/called/);
+    expect(() => calendarRequestDraft({ ...base, title: " " }, today)).toThrow(/room for/);
+    expect(() => calendarRequestDraft({ ...base, type: "Ministry event", title: " " }, today)).toThrow(/called/);
     expect(() => calendarRequestDraft({ ...base, date: "" }, today)).toThrow(/Pick the date/);
     expect(() => calendarRequestDraft({ ...base, date: "2026-11-29" }, today)).toThrow(/already passed/);
     expect(() => calendarRequestDraft({ ...base, start: "" }, today)).toThrow(/start and end time/);
     expect(() => calendarRequestDraft({ ...base, end: "17:00" }, today)).toThrow(/after the start/);
-    expect(() => calendarRequestDraft({ ...base, rooms: [] }, today)).toThrow(/Pick a room/);
+    expect(() => calendarRequestDraft({ ...base, rooms: [] }, today)).toThrow(/Pick the room you need/);
     expect(() => calendarRequestDraft({ ...base, type: "Change or cancel", rooms: [] }, today)).toThrow(/what is changing/);
   });
 

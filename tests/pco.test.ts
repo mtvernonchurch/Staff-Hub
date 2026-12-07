@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { LastSundayCard, RecentAttendanceCard, worshipFigure } from "@/components/recent-attendance";
 import { pcoList } from "@/lib/pco/client";
 import { addUtcDays } from "@/lib/domain/dates";
-import { eventsWithinDays, groupsFeedIds, mapEventInstances, mapGroupEvents, mapRoomBookings, mapSundayAttendance } from "@/lib/pco/map";
+import { eventsWithinDays, groupsFeedIds, mapEventInstances, mapBookedRooms, mapGroupEvents, mapSundayAttendance, withRooms } from "@/lib/pco/map";
 import { homeEvents, loadRecentAttendance, shouldUseLivePco } from "@/lib/pco/load";
 import { sampleAttendance, sampleUpcomingEvents } from "@/lib/pco/sample";
 import type { PcoDocument } from "@/lib/pco/types";
@@ -77,9 +77,9 @@ describe("Planning Center event mapping", () => {
   });
 });
 
-describe("room reservations and Groups events", () => {
-  it("keeps approved room bookings and drops equipment", () => {
-    const rooms = mapRoomBookings([{
+describe("rooms on events, and Groups events", () => {
+  it("puts each booked room on its event and drops equipment and bookings with no event", () => {
+    const rooms = mapBookedRooms([{
       data: [
         {
           type: "ResourceBooking",
@@ -87,24 +87,48 @@ describe("room reservations and Groups events", () => {
           attributes: { starts_at: "2026-11-24T15:00:00Z", ends_at: "2026-11-24T16:00:00Z" },
           relationships: {
             event: { data: { type: "Event", id: "meet" } },
+            event_instance: { data: { type: "EventInstance", id: "i1" } },
             resource: { data: { type: "Resource", id: "hall" } },
           },
         },
         {
           type: "ResourceBooking",
           id: "b2",
-          attributes: { starts_at: "2026-11-24T18:00:00Z" },
-          relationships: { resource: { data: { type: "Resource", id: "van" } } },
+          attributes: { starts_at: "2026-11-24T15:00:00Z" },
+          relationships: {
+            event_instance: { data: { type: "EventInstance", id: "i1" } },
+            resource: { data: { type: "Resource", id: "van" } },
+          },
+        },
+        {
+          type: "ResourceBooking",
+          id: "b3",
+          attributes: { starts_at: "2026-11-24T15:00:00Z" },
+          relationships: {
+            event_instance: { data: { type: "EventInstance", id: "i1" } },
+            resource: { data: { type: "Resource", id: "kitchen" } },
+          },
+        },
+        {
+          type: "ResourceBooking",
+          id: "b4",
+          attributes: { starts_at: "2026-11-25T15:00:00Z" },
+          relationships: { resource: { data: { type: "Resource", id: "hall" } } },
         },
       ],
       included: [
-        { type: "Event", id: "meet", attributes: { name: "Staff meeting" } },
         { type: "Resource", id: "hall", attributes: { name: "Fellowship Hall", kind: "Room" } },
+        { type: "Resource", id: "kitchen", attributes: { name: "Kitchen", kind: "Room" } },
         { type: "Resource", id: "van", attributes: { name: "Van", kind: "Resource" } },
       ],
-    }], today, addUtcDays(today, 7));
-    expect(rooms.map((event) => event.name)).toEqual(["Staff meeting"]);
-    expect(rooms[0]).toMatchObject({ location: "Fellowship Hall", source: "room", day: "11/24/2026" });
+    }]);
+    expect([...rooms.entries()]).toEqual([["i1", ["Fellowship Hall", "Kitchen"]]]);
+    const events = withRooms([
+      { id: "i1", name: "Staff meeting", startsAt: "2026-11-24T15:00:00Z", endsAt: "", location: "", allDay: false, day: "11/24/2026", source: "event", rooms: [] },
+      { id: "i2", name: "Prayer", startsAt: "2026-11-24T16:00:00Z", endsAt: "", location: "", allDay: false, day: "11/24/2026", source: "event", rooms: [] },
+    ], rooms);
+    expect(events.map((event) => event.rooms)).toEqual([["Fellowship Hall", "Kitchen"], []]);
+    expect(events.every((event) => event.source === "event")).toBe(true);
   });
 
   it("reads Groups events and skips canceled ones", () => {
@@ -300,11 +324,12 @@ describe("Planning Center client", () => {
 });
 
 describe("sample Planning Center data", () => {
-  it("shows the next 7 days of events and rooms, and leaves Groups off the home list", () => {
+  it("shows the next 7 days of events with their rooms, and leaves Groups off the home list", () => {
     const events = sampleUpcomingEvents(today);
     expect(events.every((event) => event.name.startsWith("Sample "))).toBe(true);
     expect(homeEvents(events, today).map((event) => event.name)).toEqual(["Sample staff lunch", "Sample staff meeting", "Sample Sunday worship"]);
-    expect(homeEvents(events, today).map((event) => event.source)).toEqual(["event", "room", "event"]);
+    expect(homeEvents(events, today).map((event) => event.source)).toEqual(["event", "event", "event"]);
+    expect(homeEvents(events, today).map((event) => event.rooms)).toEqual([["Office"], ["Fellowship Hall"], ["Kids hallway", "Worship room"]]);
     expect(homeEvents(events, today).some((event) => event.source === "group")).toBe(false);
     expect(homeEvents(events, today).map((event) => event.name)).not.toContain("Sample choir night");
     expect(eventsWithinDays(events, today, 30).map((event) => event.name)).toContain("Sample choir night");

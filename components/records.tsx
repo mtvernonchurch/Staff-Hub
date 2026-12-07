@@ -7,6 +7,7 @@ import type { ActionItem, Meeting, StaffMember } from "@/lib/data/types";
 import { isAdmin } from "@/lib/domain/access";
 import { formatFriendly, isClosedStatus, isDueSoon, isOverdue, toInputDate } from "@/lib/domain/dates";
 import { namesMatch } from "@/lib/domain/people";
+import { SubmitButton } from "@/components/submit-button";
 
 export function StaffOptions({ staff }: { staff: StaffMember[] }) {
   return (
@@ -66,7 +67,7 @@ export function ActionItemForm({
           </select>
         </label>
       ) : null}
-      <button className="btn btn-primary" type="submit">{admin ? "Save item" : "Add to my list"}</button>
+      <SubmitButton className="btn btn-primary">{admin ? "Save item" : "Add to my list"}</SubmitButton>
     </form>
   );
 }
@@ -117,7 +118,7 @@ export function ActionList({
                     <input type="hidden" name="returnTo" value={returnTo} />
                     <input type="hidden" name="id" value={item.id} />
                     <input type="hidden" name="status" value="In progress" />
-                    <button className="btn btn-small" type="submit">Start</button>
+                    <SubmitButton className="btn btn-small">Start</SubmitButton>
                   </form>
                 ) : null}
                 {!isClosedStatus(item.status) ? (
@@ -125,14 +126,14 @@ export function ActionList({
                     <input type="hidden" name="returnTo" value={returnTo} />
                     <input type="hidden" name="id" value={item.id} />
                     <input type="hidden" name="status" value="Done" />
-                    <button className="btn btn-primary btn-small" type="submit">Mark done</button>
+                    <SubmitButton className="btn btn-primary btn-small">Mark done</SubmitButton>
                   </form>
                 ) : (
                   <form action={setActionStatusAction}>
                     <input type="hidden" name="returnTo" value={returnTo} />
                     <input type="hidden" name="id" value={item.id} />
                     <input type="hidden" name="status" value="Open" />
-                    <button className="btn btn-small" type="submit">Reopen</button>
+                    <SubmitButton className="btn btn-small">Reopen</SubmitButton>
                   </form>
                 )}
                 <details>
@@ -162,7 +163,7 @@ export function ActionList({
                     ) : (
                       <input type="hidden" name="owner" value={item.owner} />
                     )}
-                    <button className="btn btn-small" type="submit">Save changes</button>
+                    <SubmitButton className="btn btn-small">Save changes</SubmitButton>
                   </form>
                 </details>
               </div>

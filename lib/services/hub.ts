@@ -6,7 +6,6 @@ import type {
   DeskRequest,
   HubStore,
   MinistryUpdate,
-  OpenIssue,
   PinnedDocument,
   StaffMember,
 } from "@/lib/data/types";
@@ -29,6 +28,7 @@ import {
   routedNeed,
   CALENDAR_NEED,
   MAINTENANCE_NEED,
+  SOCIAL_NEED,
   SUPPLY_NEED,
   type RoutedNeed,
 } from "@/lib/domain/permissions";
@@ -38,6 +38,7 @@ import { waitingOnRequest } from "@/lib/domain/request-desk";
 import { ROUTED_OWNER_SETTING } from "@/lib/domain/desk";
 import { calendarRequestDraft, type CalendarRequestInput } from "@/lib/domain/calendar-request";
 import { maintenanceRequestDraft, type MaintenanceRequestInput } from "@/lib/domain/maintenance-request";
+import { socialRequestDraft, type SocialRequestInput } from "@/lib/domain/social-request";
 
 export type Deps = {
   store: HubStore;
@@ -599,7 +600,8 @@ export async function createRequest(
   return saveNewRequest(deps, {
     title,
     details,
-    neededBy: toSheetDate(input.neededBy),
+    // Blank means there is no specific date. The form asks people to tick No specific date for that.
+    neededBy: input.neededBy.trim() ? toSheetDate(input.neededBy) : "",
     link: optionalHttps(input.link, "The link"),
     needed: channels.join(", "),
     assignedTo: supplies ? await routedOwnerName(deps.store, SUPPLY_NEED) : "",
@@ -617,6 +619,27 @@ export async function createCalendarRequest(deps: Deps, input: CalendarRequestIn
     link: "",
     needed: CALENDAR_NEED,
     assignedTo: await routedOwnerName(deps.store, CALENDAR_NEED),
+  });
+}
+
+/** A Facebook or Instagram post. Goes to the Social Media Owner, who writes and posts it. */
+export async function createSocialRequest(deps: Deps, input: SocialRequestInput) {
+  assertActive(deps.actor);
+  const draft = socialRequestDraft(input, deps.today ?? chicagoToday());
+  const ministry = input.ministry.trim();
+  if (ministry) {
+    const ministries = await deps.store.listMinistries();
+    if (ministries.length > 0 && !ministries.some((row) => namesMatch(row.ministry, ministry))) {
+      throw new HubError("Choose a ministry from the list.");
+    }
+  }
+  return saveNewRequest(deps, {
+    title: draft.title,
+    details: draft.details,
+    neededBy: draft.neededBy,
+    link: optionalHttps(draft.link, "The graphic link"),
+    needed: SOCIAL_NEED,
+    assignedTo: await routedOwnerName(deps.store, SOCIAL_NEED),
   });
 }
 
@@ -700,51 +723,6 @@ export async function updateChecklist(deps: Deps, id: string, input: { ready?: b
   if (input.ready !== undefined) next.ready = input.ready;
   if (input.notes !== undefined) next.notes = limit(input.notes, 1000, "Notes");
   await deps.store.updateChecklistItem(id, next);
-}
-
-export async function createIssue(deps: Deps, input: { issue: string; owner: string; nextStep: string; due: string }) {
-  assertActive(deps.actor);
-  const issue = input.issue.trim();
-  if (!issue) throw new HubError("Describe the issue.");
-  let owner = input.owner.trim();
-  if (!isAdmin(deps.actor)) owner = deps.actor.name;
-  owner = await activeOwner(deps.store, owner || deps.actor.name);
-  const row: OpenIssue = {
-    id: newId("iss"),
-    issue,
-    owner,
-    nextStep: limit(input.nextStep, 500, "Next step"),
-    due: input.due.trim() ? toSheetDate(input.due) : "",
-    status: "Open",
-    created: day(deps),
-  };
-  await deps.store.createOpenIssue(row);
-}
-
-export async function updateIssue(
-  deps: Deps,
-  id: string,
-  input: { nextStep?: string; status?: string; owner?: string; due?: string },
-) {
-  assertActive(deps.actor);
-  const existing = (await deps.store.listOpenIssues()).find((row) => row.id === id);
-  if (!existing) throw new HubError("That issue is no longer on the list.");
-  if (!isAdmin(deps.actor) && !namesMatch(deps.actor.name, existing.owner)) {
-    throw new HubError("You can update an issue you own. An admin can update any of them.");
-  }
-  const next: Partial<OpenIssue> = {};
-  if (input.nextStep !== undefined) next.nextStep = limit(input.nextStep, 500, "Next step");
-  if (input.due !== undefined) next.due = input.due.trim() ? toSheetDate(input.due) : "";
-  if (input.owner !== undefined && !namesMatch(input.owner, existing.owner)) {
-    if (!isAdmin(deps.actor)) throw new HubError("Only an admin can reassign an issue.");
-    next.owner = await activeOwner(deps.store, input.owner);
-  }
-  if (input.status !== undefined) {
-    const status = canonicalActionStatus(input.status);
-    if (!status || status === "In progress") throw new HubError("Mark the issue Open or Done.");
-    next.status = status;
-  }
-  await deps.store.updateOpenIssue(id, next);
 }
 
 export async function createDocument(deps: Deps, input: { title: string; group: string; link: string; notes: string }) {

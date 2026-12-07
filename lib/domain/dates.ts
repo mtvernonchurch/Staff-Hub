@@ -154,6 +154,29 @@ export function canonicalActionStatus(status: string): "Open" | "In progress" | 
 
 export type Dated = { date: string; status?: string };
 
+/**
+ * What to call a meeting, from its date: Upcoming, Today, or Past. A meeting
+ * someone marked Done says Done. A past meeting is never called Upcoming.
+ */
+export function meetingLabel(meeting: Dated, today: Date): "Upcoming" | "Today" | "Past" | "Done" {
+  if ((meeting.status ?? "").trim().toLowerCase() === "done") return "Done";
+  const date = parseSheetDate(meeting.date);
+  if (!date) return "Upcoming";
+  if (date.getTime() < today.getTime()) return "Past";
+  if (date.getTime() === today.getTime()) return "Today";
+  return "Upcoming";
+}
+
+/** Meetings from today on, soonest first, then past meetings, newest first. */
+export function splitMeetings<T extends Dated>(meetings: T[], today: Date): { upcoming: T[]; past: T[] } {
+  const sorted = sortMeetings(meetings, today);
+  const past = sorted.filter((meeting) => {
+    const date = parseSheetDate(meeting.date);
+    return Boolean(date && date.getTime() < today.getTime());
+  });
+  return { upcoming: sorted.filter((meeting) => !past.includes(meeting)), past };
+}
+
 export function sortMeetings<T extends Dated>(meetings: T[], today: Date): T[] {
   const upcoming: T[] = [];
   const past: T[] = [];

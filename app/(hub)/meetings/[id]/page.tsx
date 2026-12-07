@@ -10,10 +10,11 @@ import { Heading } from "@/components/heading";
 import { ActionItemForm, ActionList } from "@/components/records";
 import { Flash, PageHeader } from "@/components/ui";
 import { isAdmin } from "@/lib/domain/access";
-import { chicagoToday, formatFriendly, isClosedStatus, toInputDate } from "@/lib/domain/dates";
+import { chicagoToday, formatFriendly, isClosedStatus, meetingLabel, toInputDate } from "@/lib/domain/dates";
 import { namesMatch } from "@/lib/domain/people";
 import { sortActionItems } from "@/lib/domain/view";
 import { requireStaff } from "@/lib/session";
+import { SubmitButton } from "@/components/submit-button";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -50,7 +51,7 @@ export default async function MeetingPage({
       <PageHeader
         kicker="Mondays at 1:00 PM"
         title={meeting.title || "Staff meeting"}
-        lede={`${formatFriendly(meeting.date)} · ${meeting.status || "Upcoming"}`}
+        lede={`${formatFriendly(meeting.date)} · ${meetingLabel(meeting, today)}`}
       />
       <Flash error={query.error} notice={query.notice} />
       <p className="hint"><Link href="/meetings">All meetings</Link></p>
@@ -90,7 +91,7 @@ export default async function MeetingPage({
                     <label className="field">Update<textarea name="update" defaultValue={update.update} /></label>
                     <label className="field">Coming up<textarea name="comingUp" defaultValue={update.comingUp} /></label>
                     <label className="field">Need from the team<textarea name="need" defaultValue={update.need} /></label>
-                    <button className="btn btn-small" type="submit">Save</button>
+                    <SubmitButton className="btn btn-small">Save</SubmitButton>
                   </form>
                 </details>
               ) : null}
@@ -111,7 +112,7 @@ export default async function MeetingPage({
               <label className="field">Update<textarea name="update" /></label>
               <label className="field">Coming up<textarea name="comingUp" /></label>
               <label className="field">Need from the team<textarea name="need" /></label>
-              <button className="btn btn-primary" type="submit">Add update</button>
+              <SubmitButton className="btn btn-primary">Add update</SubmitButton>
             </form>
           </details>
         </section>
@@ -160,7 +161,7 @@ function Section({
           <input type="hidden" name="id" value={meetingId} />
           <input type="hidden" name="section" value={section} />
           <textarea name="value" rows={rows} defaultValue={value} />
-          <button className="btn" type="submit">Save {title.toLowerCase()}</button>
+          <SubmitButton className="btn">Save {title.toLowerCase()}</SubmitButton>
         </form>
       ) : (
         <p className="prose">{value || "Nothing here yet."}</p>
@@ -176,7 +177,7 @@ function StatusButton({ meetingId, returnTo, status, label }: { meetingId: strin
       <input type="hidden" name="id" value={meetingId} />
       <input type="hidden" name="section" value="status" />
       <input type="hidden" name="value" value={status} />
-      <button className="btn btn-small" type="submit">{label}</button>
+      <SubmitButton className="btn btn-small">{label}</SubmitButton>
     </form>
   );
 }
@@ -190,14 +191,14 @@ function DateTitle({ meeting, returnTo }: { meeting: { id: string; date: string;
         <input type="hidden" name="id" value={meeting.id} />
         <input type="hidden" name="section" value="title" />
         <label className="field">Title<input name="value" defaultValue={meeting.title} /></label>
-        <button className="btn btn-small" type="submit">Save title</button>
+        <SubmitButton className="btn btn-small">Save title</SubmitButton>
       </form>
       <form action={saveMeetingSectionAction} className="stack-form">
         <input type="hidden" name="returnTo" value={returnTo} />
         <input type="hidden" name="id" value={meeting.id} />
         <input type="hidden" name="section" value="date" />
         <label className="field">Date<input type="date" name="value" defaultValue={toInputDate(meeting.date)} /></label>
-        <button className="btn btn-small" type="submit">Save date</button>
+        <SubmitButton className="btn btn-small">Save date</SubmitButton>
       </form>
     </details>
   );

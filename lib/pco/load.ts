@@ -1,7 +1,7 @@
 import { resolveDataMode } from "@/lib/config";
 import { addUtcDays } from "@/lib/domain/dates";
 import { pcoList, type PcoDeps } from "@/lib/pco/client";
-import { eventIdsOnFeeds, eventsWithinDays, groupsFeedIds, mapEventInstances, mapGroupEvents, mapRoomBookings, mapRoomNames, mapSundayAttendance } from "@/lib/pco/map";
+import { eventIdsOnFeeds, eventsWithinDays, groupsFeedIds, mapBookedRooms, mapEventInstances, mapGroupEvents, mapRoomNames, mapSundayAttendance, withRooms } from "@/lib/pco/map";
 import { sampleAttendance, sampleRooms, sampleUpcomingEvents } from "@/lib/pco/sample";
 import type { CalendarSource, RecentAttendance, UpcomingEvent } from "@/lib/pco/types";
 
@@ -67,7 +67,7 @@ function sampleWindow(today: Date, start: Date, end: Date, sources: readonly Cal
 
 async function loadChurchEvents(deps: PcoDeps, start: Date, end: Date): Promise<UpcomingEvent[]> {
   const query = windowQuery(start, end);
-  const [instances, feeds] = await Promise.all([
+  const [instances, feeds, bookings] = await Promise.all([
     pcoList("/calendar/v2/event_instances", {
       filter: "approved",
       include: "event",
@@ -76,6 +76,14 @@ async function loadChurchEvents(deps: PcoDeps, start: Date, end: Date): Promise<
       ...query,
     }, deps),
     pcoList("/calendar/v2/feeds", { "where[feed_type]": "groups", per_page: "100" }, deps),
+    // Rooms are extra detail. If they don't load, the events still show.
+    pcoList("/calendar/v2/resource_bookings", {
+      filter: "approved",
+      include: "resource",
+      order: "starts_at",
+      per_page: "100",
+      ...query,
+    }, deps).catch(() => []),
   ]);
   const feedIds = groupsFeedIds(feeds);
   const linked = feedIds.size === 0 ? [] : (await Promise.all([...feedIds].map((id) => pcoList("/calendar/v2/events", {
@@ -83,18 +91,8 @@ async function loadChurchEvents(deps: PcoDeps, start: Date, end: Date): Promise<
     include: "feed",
     per_page: "100",
   }, deps)))).flat();
-  return mapEventInstances(instances, start, end, { eventIds: eventIdsOnFeeds(linked, feedIds), feedIds });
-}
-
-async function loadRoomReservations(deps: PcoDeps, start: Date, end: Date): Promise<UpcomingEvent[]> {
-  const docs = await pcoList("/calendar/v2/resource_bookings", {
-    filter: "approved",
-    include: "resource,event",
-    order: "starts_at",
-    per_page: "100",
-    ...windowQuery(start, end),
-  }, deps);
-  return mapRoomBookings(docs, start, end);
+  const events = mapEventInstances(instances, start, end, { eventIds: eventIdsOnFeeds(linked, feedIds), feedIds });
+  return withRooms(events, mapBookedRooms(bookings));
 }
 
 async function loadGroupsEvents(deps: PcoDeps, start: Date, end: Date): Promise<UpcomingEvent[]> {
@@ -109,7 +107,6 @@ async function loadGroupsEvents(deps: PcoDeps, start: Date, end: Date): Promise<
 
 const SOURCE_ERROR: Record<CalendarSource, string> = {
   event: "Couldn't load events.",
-  room: "Couldn't load room reservations.",
   group: "Couldn't load Groups events.",
 };
 
@@ -131,9 +128,7 @@ async function loadCalendarWindow(
       try {
         const data = source === "event"
           ? await loadChurchEvents(live, start, end)
-          : source === "room"
-            ? await loadRoomReservations(live, start, end)
-            : await loadGroupsEvents(live, start, end);
+          : await loadGroupsEvents(live, start, end);
         return { data, error: "" };
       } catch {
         return { data: [] as UpcomingEvent[], error: SOURCE_ERROR[source] };
@@ -151,14 +146,14 @@ async function loadCalendarWindow(
   return remember(key, run);
 }
 
-/** Next 30 days of events and room reservations. Groups are not included. */
+/** Next 30 days of events, each with its booked rooms. Groups are not included. */
 export async function loadUpcomingEvents(today: Date, env: Env = process.env, deps?: PcoDeps): Promise<LoadResult<UpcomingEvent[]>> {
-  return loadCalendarWindow(today, today, addUtcDays(today, 30), ["event", "room"], env, deps);
+  return loadCalendarWindow(today, today, addUtcDays(today, 30), ["event"], env, deps);
 }
 
-/** Today through the next 7 days. Events and room reservations only. */
+/** Today through the next 7 days. Events only, each with its booked rooms. */
 export async function loadHomeCalendar(today: Date, env: Env = process.env, deps?: PcoDeps): Promise<LoadResult<UpcomingEvent[]>> {
-  const result = await loadCalendarWindow(today, today, addUtcDays(today, HOME_CALENDAR_DAYS), ["event", "room"], env, deps);
+  const result = await loadCalendarWindow(today, today, addUtcDays(today, HOME_CALENDAR_DAYS), ["event"], env, deps);
   if (!result.ok) return result;
   return { ...result, data: homeEvents(result.data, today) };
 }
@@ -167,7 +162,7 @@ export async function loadHomeCalendar(today: Date, env: Env = process.env, deps
 export async function loadMonthCalendar(today: Date, env: Env = process.env, deps?: PcoDeps): Promise<LoadResult<UpcomingEvent[]>> {
   const start = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1));
   const end = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + 1, 1));
-  return loadCalendarWindow(today, start, end, ["event", "room", "group"], env, deps);
+  return loadCalendarWindow(today, start, end, ["event", "group"], env, deps);
 }
 
 /**
@@ -233,5 +228,5 @@ export async function loadRooms(env: Env = process.env, deps?: PcoDeps): Promise
 }
 
 export function homeEvents(events: UpcomingEvent[], today: Date): UpcomingEvent[] {
-  return eventsWithinDays(events, today, HOME_CALENDAR_DAYS).filter((event) => event.source === "event" || event.source === "room");
+  return eventsWithinDays(events, today, HOME_CALENDAR_DAYS).filter((event) => event.source === "event");
 }

@@ -5,6 +5,7 @@ import { addLiveEvent, editLiveEvent, saveLiveCheck } from "@/app/(hub)/meeting/
 import type { CalendarCheck, CalendarEvent, Ministry, StaffMember } from "@/lib/data/types";
 import { checkFor, eventsInWeek, fourChurchWeeks, needsGraphics, needsPromotion } from "@/lib/domain/calendar";
 import { formatFriendly, formatUsDate, parseSheetDate, toInputDate } from "@/lib/domain/dates";
+import { oneAtATime } from "@/lib/one-at-a-time";
 
 export function CalendarCheckBoard({
   events,
@@ -39,9 +40,8 @@ export function CalendarCheckBoard({
       {editable ? (
         <form
           className="live-grid calendar"
-          onSubmit={async (event) => {
-            event.preventDefault();
-            const form = new FormData(event.currentTarget);
+          onSubmit={oneAtATime(async (element) => {
+            const form = new FormData(element);
             const result = await addLiveEvent({
               date: String(form.get("date") ?? ""),
               time: String(form.get("time") ?? ""),
@@ -52,9 +52,9 @@ export function CalendarCheckBoard({
             });
             if (!result.ok) return remember("", result.error);
             setRows((current) => [...current, result.data]);
-            event.currentTarget.reset();
+            element.reset();
             remember("Event added.");
-          }}
+          })}
         >
           <input name="event" required placeholder="Event" aria-label="Event name" />
           <input name="date" type="date" required aria-label="Event date" />
@@ -187,9 +187,8 @@ function EventRow({
       {editing ? (
         <form
           className="live-grid calendar"
-          onSubmit={async (submit) => {
-            submit.preventDefault();
-            const form = new FormData(submit.currentTarget);
+          onSubmit={oneAtATime(async (element) => {
+            const form = new FormData(element);
             const result = await editLiveEvent(event.id, {
               event: String(form.get("event") ?? ""),
               date: String(form.get("date") ?? ""),
@@ -202,7 +201,7 @@ function EventRow({
             onEvent(result.data);
             setEditing(false);
             onSaved("Event updated.");
-          }}
+          })}
         >
           <input name="event" required defaultValue={event.event} aria-label="Event name" />
           <input name="date" type="date" required defaultValue={toInputDate(event.date)} aria-label="Event date" />

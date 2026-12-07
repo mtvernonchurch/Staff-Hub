@@ -12,6 +12,7 @@ import { Flash, IconImage, OutLink, PageHeader } from "@/components/ui";
 import { isAdmin } from "@/lib/domain/access";
 import { sortByOrder } from "@/lib/domain/view";
 import { requireStaff } from "@/lib/session";
+import { SubmitButton } from "@/components/submit-button";
 
 export const metadata = { title: "Resources" };
 
@@ -65,7 +66,7 @@ export default async function DocumentsPage({
                 </select>
               </label>
               <label className="field">Who can see it<input name="visibleTo" defaultValue="All" placeholder="All, Admin, or a ministry" /></label>
-              <button className="btn" type="submit">Add link</button>
+              <SubmitButton className="btn">Add link</SubmitButton>
             </form>
             {links.map((link) => (
               <form key={link.id} action={editQuickLinkAction} className="stack-form">
@@ -83,7 +84,7 @@ export default async function DocumentsPage({
                 </label>
                 <label className="field">Who can see it<input name="visibleTo" defaultValue={link.visibleTo || "All"} /></label>
                 <label className="checks"><input type="checkbox" name="hidden" value="yes" defaultChecked={link.hidden} /> Hidden</label>
-                <button className="btn btn-small" type="submit">Save {link.name}</button>
+                <SubmitButton className="btn btn-small">Save {link.name}</SubmitButton>
               </form>
             ))}
           </details>
@@ -104,7 +105,7 @@ export default async function DocumentsPage({
               <label className="field">Name<input name="name" required /></label>
               <label className="field">URL<input name="url" required placeholder="https://" /></label>
               <label className="field">Order<input name="order" defaultValue={String(folders.length + 1)} /></label>
-              <button className="btn" type="submit">Add folder</button>
+              <SubmitButton className="btn">Add folder</SubmitButton>
             </form>
             {folders.map((folder) => (
               <form key={folder.id} action={editFolderAction} className="stack-form">
@@ -113,7 +114,7 @@ export default async function DocumentsPage({
                 <label className="field">Name<input name="name" defaultValue={folder.name} /></label>
                 <label className="field">URL<input name="url" defaultValue={folder.url} /></label>
                 <label className="field">Order<input name="order" defaultValue={folder.order} /></label>
-                <button className="btn btn-small" type="submit">Save {folder.name}</button>
+                <SubmitButton className="btn btn-small">Save {folder.name}</SubmitButton>
               </form>
             ))}
           </details>
@@ -140,7 +141,7 @@ export default async function DocumentsPage({
                       <label className="field">Group<input name="group" defaultValue={document.group} /></label>
                       <label className="field">Link<input name="link" defaultValue={document.link} /></label>
                       <label className="field">Notes<textarea name="notes" defaultValue={document.notes} rows={2} /></label>
-                      <button className="btn btn-small" type="submit">Save</button>
+                      <SubmitButton className="btn btn-small">Save</SubmitButton>
                     </form>
                   </details>
                 ) : null}
@@ -158,7 +159,7 @@ export default async function DocumentsPage({
               <label className="field">Group<input name="group" placeholder="Templates, Policies, Ministry guides" /></label>
               <label className="field">Link<input name="link" required placeholder="https://" /></label>
               <label className="field">Notes<textarea name="notes" rows={2} /></label>
-              <button className="btn btn-primary" type="submit">Pin document</button>
+              <SubmitButton className="btn btn-primary">Pin document</SubmitButton>
             </form>
           </details>
         ) : null}

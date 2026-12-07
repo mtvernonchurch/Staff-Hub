@@ -20,6 +20,7 @@ import { announcementsForMeeting, myOpenItems, thisWeekMeeting } from "@/lib/dom
 import type { HubStore, StaffMember } from "@/lib/data/types";
 import { loadHomeCalendar, loadRecentAttendance } from "@/lib/pco/load";
 import { loadMyWorkflows } from "@/lib/workflows/source";
+import { awayApprover } from "@/lib/services/desk";
 
 export function Pending({ title }: { title: string }) {
   return (
@@ -109,14 +110,15 @@ export async function HomeBudgets({ store, actor, today }: { store: HubStore; ac
  * ask for something. Requests of every kind, plus how many tasks are overdue.
  */
 export async function HomeNeedsYou({ store, actor, today }: { store: HubStore; actor: StaffMember; today: Date }) {
-  const [requests, graphics, away, items, prefs] = await Promise.all([
+  const [requests, graphics, away, items, prefs, approver] = await Promise.all([
     store.listRequests(),
     store.listGraphicsRequests(),
     store.listTimeAway(),
     store.listActionItems(),
     store.listNotificationPrefs(),
+    awayApprover({ store }),
   ]);
-  const waiting = deskRows(requests, graphics, away, today).filter((row) => row.waitingOn(actor));
+  const waiting = deskRows(requests, graphics, away, today, { awayApprover: approver }).filter((row) => row.waitingOn(actor));
   const overdue = myOpenItems(items, actor.name, today).filter((item) => isOverdue(item.due, item.status, today));
   const alertsSet = prefs.some((row) => row.email === normalizeEmail(actor.email));
   const shown = waiting.slice(0, 4);

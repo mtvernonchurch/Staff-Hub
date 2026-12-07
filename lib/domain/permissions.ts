@@ -49,7 +49,8 @@ export function isRequestStatus(value: string): value is RequestStatus {
 export const SUPPLY_NEED = "Office supplies";
 export const CALENDAR_NEED = "Calendar";
 export const MAINTENANCE_NEED = "Maintenance";
-export const ROUTED_NEEDS = [SUPPLY_NEED, CALENDAR_NEED, MAINTENANCE_NEED] as const;
+export const SOCIAL_NEED = "Social media";
+export const ROUTED_NEEDS = [SUPPLY_NEED, CALENDAR_NEED, MAINTENANCE_NEED, SOCIAL_NEED] as const;
 export type RoutedNeed = (typeof ROUTED_NEEDS)[number];
 
 /** Which routed kind a request is, from its "what's needed" cell, or null for a comms request. */
@@ -73,11 +74,16 @@ export function isMaintenanceRequest(request: Partial<Pick<DeskRequest, "needed"
   return routedNeed(request) === MAINTENANCE_NEED;
 }
 
+/** A social media request: a Facebook or Instagram post, for whoever posts for the church. */
+export function isSocialRequest(request: Partial<Pick<DeskRequest, "needed">>): boolean {
+  return routedNeed(request) === SOCIAL_NEED;
+}
+
 /**
  * Routed requests are simple. Whoever has it (or an admin) moves it along:
  * a supply order goes Ordered, then Done when it arrives; a calendar request
- * goes Done once it is on the Planning Center calendar; maintenance can go
- * In progress first, then Done. Any of them can be Declined. The person who asked can withdraw it while it is still New.
+ * goes Done once it is on the Planning Center calendar; maintenance and social
+ * media can go In progress first, then Done. Any of them can be Declined. The person who asked can withdraw it while it is still New.
  */
 function routedStatuses(
   actor: StaffMember,
@@ -88,12 +94,12 @@ function routedStatuses(
   const next = new Set<RequestStatus>();
   if (handler && request.status === "New") {
     if (need === SUPPLY_NEED) next.add("Ordered");
-    if (need === MAINTENANCE_NEED) next.add("In progress");
+    if (need === MAINTENANCE_NEED || need === SOCIAL_NEED) next.add("In progress");
     if (need !== SUPPLY_NEED) next.add("Done");
     next.add("Declined");
   }
   if (handler && need === SUPPLY_NEED && request.status === "Ordered") next.add("Done");
-  if (handler && need === MAINTENANCE_NEED && request.status === "In progress") {
+  if (handler && (need === MAINTENANCE_NEED || need === SOCIAL_NEED) && request.status === "In progress") {
     next.add("Done");
     next.add("Declined");
   }

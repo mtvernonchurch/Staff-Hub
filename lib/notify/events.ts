@@ -3,8 +3,10 @@ import { isAdmin } from "@/lib/domain/access";
 import { formatFriendly } from "@/lib/domain/dates";
 import { namesMatch, normalizeEmail } from "@/lib/domain/people";
 import { calendarSummary } from "@/lib/domain/calendar-request";
+import { decidesAway } from "@/lib/domain/desk";
 import { maintenanceSummary } from "@/lib/domain/maintenance-request";
-import { isCalendarRequest, isMaintenanceRequest, isSupplyOrder } from "@/lib/domain/permissions";
+import { isCalendarRequest, isMaintenanceRequest, isSocialRequest, isSupplyOrder } from "@/lib/domain/permissions";
+import { socialSummary } from "@/lib/domain/social-request";
 
 /** Something happened in the hub that someone else should hear about. */
 export type HubEvent =
@@ -12,7 +14,7 @@ export type HubEvent =
   | { type: "request.updated"; before: DeskRequest; after: DeskRequest }
   | { type: "graphics.created"; request: GraphicsRequest }
   | { type: "graphics.updated"; before: GraphicsRequest; after: GraphicsRequest }
-  | { type: "away.created"; away: TimeAway }
+  | { type: "away.created"; away: TimeAway; approver?: string }
   | { type: "away.decided"; away: TimeAway }
   | { type: "task.assigned"; item: ActionItem }
   | { type: "pin.posted"; pin: StaffPin };
@@ -78,9 +80,15 @@ function requestNotices(event: Extract<HubEvent, { type: "request.updated" }>, a
   if (after.assignedTo && !namesMatch(after.assignedTo, before.assignedTo)) {
     notices.push(
       ...to(byName(staff, after.assignedTo), {
-        title: isMaintenanceRequest(after) ? `Maintenance assigned to you: ${after.title}` : `Request assigned to you: ${after.title}`,
+        title: isMaintenanceRequest(after)
+          ? `Maintenance assigned to you: ${after.title}`
+          : isSocialRequest(after)
+            ? `Social post assigned to you: ${after.title}`
+            : `Request assigned to you: ${after.title}`,
         body: isMaintenanceRequest(after)
           ? `From ${after.requestedBy}. ${shorten(maintenanceSummary(after.details), 180)}`
+          : isSocialRequest(after)
+          ? `From ${after.requestedBy}. ${shorten(socialSummary(after.details), 180)}`
           : isCalendarRequest(after)
           ? `From ${after.requestedBy}. ${shorten(calendarSummary(after.details), 180)}`
           : isSupplyOrder(after)
@@ -158,6 +166,27 @@ function requestNotices(event: Extract<HubEvent, { type: "request.updated" }>, a
     );
     return notices;
   }
+  if (isSocialRequest(after) && ["In progress", "Done", "Declined"].includes(after.status)) {
+    notices.push(
+      ...to(requester, {
+        title:
+          after.status === "In progress"
+            ? `Being written: ${after.title}`
+            : after.status === "Done"
+              ? `Posted: ${after.title}`
+              : `Social media request declined: ${after.title}`,
+        body:
+          after.status === "In progress"
+            ? `${actor.name} is working on the post.`
+            : after.status === "Done"
+              ? `${actor.name} marked it posted.`
+              : `Ask ${actor.name} for the reason.`,
+        path,
+        tag,
+      }),
+    );
+    return notices;
+  }
   if (after.status === "Ready for review") {
     notices.push(
       ...to(requester, {
@@ -222,6 +251,14 @@ function draftNotices(event: HubEvent, actor: StaffMember, staff: StaffMember[])
           tag: `request-${row.id}`,
         });
       }
+      if (isSocialRequest(row)) {
+        return to(handlers(staff, row.assignedTo), {
+          title: `Social media request: ${row.title}`,
+          body: `From ${row.requestedBy}. ${shorten(socialSummary(row.details), 180)}`,
+          path: `/requests/${row.id}`,
+          tag: `request-${row.id}`,
+        });
+      }
       if (isCalendarRequest(row)) {
         return to(handlers(staff, row.assignedTo), {
           title: `Calendar request: ${row.title}`,
@@ -260,7 +297,8 @@ function draftNotices(event: HubEvent, actor: StaffMember, staff: StaffMember[])
       return graphicsNotices(event, actor, staff);
     case "away.created": {
       const row = event.away;
-      return to(admins(staff), {
+      const deciders = staff.filter((person) => person.active && decidesAway(person, row, event.approver ?? ""));
+      return to(deciders, {
         title: `Time away request: ${row.requestedBy}`,
         body: `${row.kind}, ${dates(row.start, row.end, row.halfDay)}.${row.coverage ? ` Coverage: ${row.coverage}.` : ""}`,
         path: `/requests/away/${row.id}`,

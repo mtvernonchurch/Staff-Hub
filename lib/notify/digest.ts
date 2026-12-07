@@ -1,7 +1,6 @@
 import type { ActionItem, DeskRequest, GraphicsRequest, StaffMember, TimeAway } from "@/lib/data/types";
-import { isAdmin } from "@/lib/domain/access";
 import { formatFriendly, isClosedStatus, isOverdue, sameDay, formatUsDate } from "@/lib/domain/dates";
-import { graphicsOpen, pendingTimeAway } from "@/lib/domain/desk";
+import { decidesAway, graphicsOpen, pendingTimeAway } from "@/lib/domain/desk";
 import { namesMatch, normalizeEmail } from "@/lib/domain/people";
 import type { Notice } from "@/lib/notify/events";
 import { requestWaitingOn } from "@/lib/services/hub";
@@ -13,6 +12,8 @@ export type DigestInput = {
   requests: DeskRequest[];
   graphics: GraphicsRequest[];
   away: TimeAway[];
+  /** The Time Away Approver from Hub Settings, or blank for any admin. */
+  awayApprover?: string;
 };
 
 function list(titles: string[], max = 3): string {
@@ -37,7 +38,7 @@ export function buildDigest(input: DigestInput): Notice | null {
   const dueToday = mine.filter((item) => sameDay(item.due, todayLabel));
   const waiting = input.requests.filter((request) => requestWaitingOn(person, request));
   const graphics = graphicsOpen(input.graphics).filter((row) => namesMatch(row.assignedTo, person.name));
-  const away = isAdmin(person) ? pendingTimeAway(input.away) : [];
+  const away = pendingTimeAway(input.away).filter((row) => decidesAway(person, row, input.awayApprover ?? ""));
 
   const lines: string[] = [];
   if (overdue.length) lines.push(`Overdue: ${list(overdue.map((item) => `${item.action} (due ${formatFriendly(item.due)})`))}`);

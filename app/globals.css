@@ -439,6 +439,7 @@ summary:hover { border-color: var(--navy); }
 .home-columns { display: grid; gap: 16px; }
 .month-day { font: inherit; text-align: left; cursor: pointer; }
 .month-more { display: block; font-size: 0.65rem; font-weight: 700; color: var(--muted); }
+.month-day.is-today .month-more { color: var(--navy); }
 .day-panel { display: none; }
 .day-panel.is-open {
   display: block;
@@ -462,10 +463,8 @@ summary:hover { border-color: var(--navy); }
   background: rgba(4, 53, 75, 0.45);
 }
 .chip.source-event { background: #e4eef5; color: var(--navy-2); }
-.chip.source-room { background: #fde7d4; color: #9a4e24; }
 .chip.source-group { background: #e5f6ef; color: #1d6b56; }
 .chip.source-calendar { background: var(--paper-deep); color: var(--ink); }
-.month-event.source-room { color: #9a4e24; }
 .month-event.source-group { color: #1d6b56; }
 .month-event.source-calendar { color: var(--navy); }
 @media (min-width: 720px) {
@@ -623,3 +622,21 @@ summary:hover { border-color: var(--navy); }
 .svc-table tfoot th, .svc-table tfoot td { font-weight: 800; color: var(--navy); border-bottom: 0; }
 .svc-table .muted { color: var(--muted); font-weight: 600; font-size: 0.8rem; }
 .account-menu .btn { background: var(--paper-deep); color: var(--navy); }
+
+/* A button whose form is saving: turned off so a second tap makes no second row. */
+button[aria-busy="true"], form[aria-busy="true"] button[type="submit"] { opacity: 0.6; cursor: progress; }
+button:disabled { cursor: not-allowed; }
+
+/* "No specific date" sits right under its date box. */
+.date-or-none { display: grid; gap: 6px; }
+.date-or-none .checks { margin-top: -2px; }
+.date-or-none input[type="date"]:disabled { opacity: 0.5; }
+
+/* Requests on the Tasks page, under the tasks. */
+.task-requests { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+.task-requests h2 { font-size: 0.95rem; margin: 0 0 6px; }
+
+/* Approved time away on the Calendar. */
+.out-this-week { margin-top: 8px; }
+.chip.source-away { background: #f3e8f8; color: #6b3a86; }
+.month-event.source-away { color: #6b3a86; }

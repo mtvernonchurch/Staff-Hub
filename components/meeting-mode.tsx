@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { ClipboardList, Heart, Megaphone, Mic, SquareCheck } from "lucide-react";
 import { Heading } from "@/components/heading";
 import {
@@ -19,8 +19,9 @@ import {
 import { CalendarCheckBoard } from "@/components/calendar-check";
 import type { ActionItem, Announcement, CalendarCheck, CalendarEvent, CareNote, Meeting, Ministry, StaffMember } from "@/lib/data/types";
 import { ANNOUNCE_CHANNELS, groupAnnouncements, parseChannels } from "@/lib/domain/channels";
-import { formatFriendly, toInputDate } from "@/lib/domain/dates";
+import { formatFriendly, meetingLabel, parseSheetDate, toInputDate } from "@/lib/domain/dates";
 import { CARE_ACTIONS, careActionLabel } from "@/lib/domain/care";
+import { oneAtATime } from "@/lib/one-at-a-time";
 
 export function MeetingMode({
   meeting,
@@ -59,8 +60,6 @@ export function MeetingMode({
   const [status, setStatus] = useState(meeting.status);
   const [message, setMessage] = useState("");
   const [saved, setSaved] = useState("");
-  const taskRef = useRef<HTMLInputElement>(null);
-  const titleRef = useRef<HTMLInputElement>(null);
   const people = staff.filter((person) => person.active);
 
   async function remember(label: string, ok: boolean, error?: string) {
@@ -80,7 +79,7 @@ export function MeetingMode({
       <section className="card tone-meeting">
         <div className="card-head">
           <Heading icon={ClipboardList}>{meeting.title}</Heading>
-          <span>{formatFriendly(meeting.date)} · {status || "Upcoming"}</span>
+          <span>{formatFriendly(meeting.date)} · {meetingLabel({ date: meeting.date, status }, parseSheetDate(todayLabel) ?? new Date())}</span>
         </div>
         <p className="hint">Monday at 1:00 PM. Enter a row and press Enter. It shows up for the whole staff right away.</p>
       </section>
@@ -89,9 +88,8 @@ export function MeetingMode({
         <Heading icon={Megaphone}>Announcements</Heading>
         <form
           className="live-grid news"
-          onSubmit={async (event) => {
-            event.preventDefault();
-            const form = new FormData(event.currentTarget);
+          onSubmit={oneAtATime(async (element) => {
+            const form = new FormData(element);
             const result = await addLiveAnnouncement({
               meetingId: meeting.id,
               meetingDate: toInputDate(meeting.date),
@@ -103,12 +101,12 @@ export function MeetingMode({
             });
             if (!result.ok) return remember("", false, result.error);
             setAnnouncements((current) => [result.data, ...current]);
-            event.currentTarget.reset();
-            titleRef.current?.focus();
+            element.reset();
+            element.querySelector<HTMLInputElement>('[name="event"]')?.focus();
             remember("Announcement added.", true);
-          }}
+          })}
         >
-          <input ref={titleRef} name="event" required placeholder="Announcement" aria-label="Announcement" />
+          <input name="event" required placeholder="Announcement" aria-label="Announcement" />
           <input name="details" placeholder="Details" aria-label="Announcement details" />
           <input name="date" type="date" aria-label="Announcement date" />
           <MinistryField ministries={ministries} />
@@ -236,9 +234,8 @@ export function MeetingMode({
         <Heading icon={SquareCheck}>Tasks</Heading>
         <form
           className="live-grid tasks"
-          onSubmit={async (event) => {
-            event.preventDefault();
-            const form = new FormData(event.currentTarget);
+          onSubmit={oneAtATime(async (element) => {
+            const form = new FormData(element);
             const result = await addLiveAction({
               meetingId: meeting.id,
               action: String(form.get("action") ?? ""),
@@ -248,12 +245,12 @@ export function MeetingMode({
             });
             if (!result.ok) return remember("", false, result.error);
             setItems((current) => [result.data, ...current]);
-            event.currentTarget.reset();
-            taskRef.current?.focus();
+            element.reset();
+            element.querySelector<HTMLInputElement>('[name="action"]')?.focus();
             remember("Task added.", true);
-          }}
+          })}
         >
-          <input ref={taskRef} name="action" required placeholder="What needs doing" aria-label="Task" />
+          <input name="action" required placeholder="What needs doing" aria-label="Task" />
           <select name="owner" aria-label="Assignee" defaultValue={people[0]?.name ?? ""}>
             {people.map((person) => (
               <option key={person.email} value={person.name}>{person.name}</option>
@@ -282,9 +279,8 @@ export function MeetingMode({
         <p className="hint">Everyone on staff can see these. Keep them to a name and the practical help.</p>
         <form
           className="live-grid care"
-          onSubmit={async (event) => {
-            event.preventDefault();
-            const form = new FormData(event.currentTarget);
+          onSubmit={oneAtATime(async (element) => {
+            const form = new FormData(element);
             const result = await addLiveCareNote({
               meetingId: meeting.id,
               person: String(form.get("person") ?? ""),
@@ -295,10 +291,10 @@ export function MeetingMode({
             });
             if (!result.ok) return remember("", false, result.error);
             setCareNotes((current) => [result.data, ...current]);
-            event.currentTarget.reset();
+            element.reset();
             setCareAction("Call");
             remember("Care note added.", true);
-          }}
+          })}
         >
           <input name="person" required placeholder="Name" aria-label="Person needing care" />
           <select name="action" aria-label="Care action" value={careAction} onChange={(event) => setCareAction(event.target.value)}>
@@ -395,13 +391,12 @@ export function MeetingMode({
       />
 
       <form
-        onSubmit={async (event) => {
-          event.preventDefault();
+        onSubmit={oneAtATime(async () => {
           const result = await finishLiveMeeting(meeting.id);
           if (!result.ok) return remember("", false, result.error);
           setStatus(result.data.status);
           remember("Meeting finished. The recap is ready for staff chat when that is connected.", true);
-        }}
+        })}
       >
         <button className="btn btn-primary" type="submit" disabled={status === "Done"}>
           {status === "Done" ? "Meeting finished" : "Finish meeting"}
@@ -502,14 +497,13 @@ function LiveItem({
   return (
     <form
       className="live-grid tasks"
-      onSubmit={async (event) => {
-        event.preventDefault();
+      onSubmit={oneAtATime(async () => {
         const result = await editLiveAction(item.id, { action, owner, due, ministry });
         if (!result.ok) return onError(result.error);
         onChange({ ...item, action, owner, due, ministry });
         setEditing(false);
         onSaved("Task updated.");
-      }}
+      })}
     >
       <input aria-label="Task" value={action} onChange={(event) => setAction(event.target.value)} required />
       <select aria-label="Assignee" value={owner} onChange={(event) => setOwner(event.target.value)}>

@@ -10,7 +10,6 @@ import {
   createAnnouncement,
   createDocument,
   createFolder,
-  createIssue,
   createMeeting,
   createMinistryUpdate,
   createQuickLink,
@@ -21,7 +20,6 @@ import {
   updateChecklist,
   updateDocument,
   updateFolder,
-  updateIssue,
   updateMeeting,
   updateMinistryUpdate,
   updateQuickLink,
@@ -224,35 +222,6 @@ export async function updateChecklistAction(formData: FormData) {
     await updateChecklist({ store, actor: staff }, field(formData, "id"), {
       ready: field(formData, "ready") === "true",
       notes: field(formData, "notes"),
-    });
-  });
-}
-
-export async function createIssueAction(formData: FormData) {
-  const returnTo = safeReturnTo(formData.get("returnTo"), "/action-items");
-  await run(returnTo, "Issue added.", async () => {
-    const { staff, store } = await requireStaff();
-    await createIssue(
-      { store, actor: staff },
-      {
-        issue: field(formData, "issue"),
-        owner: field(formData, "owner"),
-        nextStep: field(formData, "nextStep"),
-        due: field(formData, "due"),
-      },
-    );
-  });
-}
-
-export async function updateIssueAction(formData: FormData) {
-  const returnTo = safeReturnTo(formData.get("returnTo"), "/action-items");
-  await run(returnTo, "Saved.", async () => {
-    const { staff, store } = await requireStaff();
-    await updateIssue({ store, actor: staff }, field(formData, "id"), {
-      nextStep: field(formData, "nextStep"),
-      status: field(formData, "status"),
-      owner: formData.has("owner") ? field(formData, "owner") : undefined,
-      due: field(formData, "due"),
     });
   });
 }

@@ -3,13 +3,14 @@ import { addUtcDays, formatUsDate } from "@/lib/domain/dates";
 import { comingSunday, noonChicago } from "@/lib/pco/map";
 
 export function sampleUpcomingEvents(today: Date): UpcomingEvent[] {
-  const rows: Array<{ offset: number; name: string; location: string; source: UpcomingEvent["source"]; allDay?: boolean }> = [
-    { offset: 0, name: "Sample staff lunch", location: "Office", source: "event" },
-    { offset: 1, name: "Sample staff meeting", location: "Fellowship Hall", source: "room" },
+  const church = "Mt Vernon Church - 200 Mount Vernon Road, Columbus, MS 39702";
+  const rows: Array<{ offset: number; name: string; location: string; source: UpcomingEvent["source"]; rooms?: string[]; allDay?: boolean }> = [
+    { offset: 0, name: "Sample staff lunch", location: "", source: "event", rooms: ["Office"] },
+    { offset: 1, name: "Sample staff meeting", location: church, source: "event", rooms: ["Fellowship Hall"] },
     { offset: 2, name: "Sample men's breakfast", location: "Men's group", source: "group" },
-    { offset: 6, name: "Sample Sunday worship", location: "Worship room", source: "event" },
-    { offset: 10, name: "Sample kids rehearsal", location: "Kids hallway", source: "event" },
-    { offset: 20, name: "Sample choir night", location: "Choir room", source: "event" },
+    { offset: 6, name: "Sample Sunday worship", location: church, source: "event", rooms: ["Kids hallway", "Worship room"] },
+    { offset: 10, name: "Sample kids rehearsal", location: "", source: "event", rooms: ["Kids hallway"] },
+    { offset: 20, name: "Sample choir night", location: "Choir room - 200 Mt Vernon Rd, Columbus, MS 39702", source: "event" },
   ];
   return rows.map((row) => {
     const day = addUtcDays(today, row.offset);
@@ -22,6 +23,7 @@ export function sampleUpcomingEvents(today: Date): UpcomingEvent[] {
       allDay: Boolean(row.allDay),
       day: formatUsDate(day),
       source: row.source,
+      rooms: row.rooms ?? [],
     };
   });
 }

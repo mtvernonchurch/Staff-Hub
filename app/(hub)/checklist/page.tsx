@@ -7,6 +7,7 @@ import { namesMatch } from "@/lib/domain/people";
 import { canEditChecklist } from "@/lib/domain/permissions";
 import { orderValue, pickMondayMeeting, sortByOrder } from "@/lib/domain/view";
 import { requireStaff } from "@/lib/session";
+import { SubmitButton } from "@/components/submit-button";
 
 export const metadata = { title: "Sunday checklist" };
 
@@ -60,7 +61,7 @@ export default async function ChecklistPage({
               <form action={startChecklistAction}>
                 <input type="hidden" name="returnTo" value={returnTo} />
                 <input type="hidden" name="meetingId" value={selected.id} />
-                <button className="btn btn-primary" type="submit">Copy this week&apos;s checklist</button>
+                <SubmitButton className="btn btn-primary">Copy this week&apos;s checklist</SubmitButton>
               </form>
               <p className="hint">Next Monday on the calendar is {formatFriendly(formatUsDate(upcomingMonday(today)))}.</p>
             </>
@@ -85,8 +86,8 @@ export default async function ChecklistPage({
                         <input type="hidden" name="id" value={row.id} />
                         <label className="field">Notes<textarea name="notes" rows={2} defaultValue={row.notes} /></label>
                         <div className="button-row">
-                          <button className="btn btn-primary btn-small" name="ready" value="true" type="submit">Ready</button>
-                          <button className="btn btn-small" name="ready" value="false" type="submit">Not yet</button>
+                          <SubmitButton className="btn btn-primary btn-small" name="ready" value="true">Ready</SubmitButton>
+                          <SubmitButton className="btn btn-small" name="ready" value="false">Not yet</SubmitButton>
                         </div>
                       </form>
                     ) : row.notes ? <p className="note">{row.notes}</p> : null}
