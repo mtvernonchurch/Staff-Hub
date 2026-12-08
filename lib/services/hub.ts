@@ -49,7 +49,7 @@ export type Deps = {
   today?: Date;
 };
 
-function assertActive(actor: StaffMember) {
+export function assertActive(actor: StaffMember) {
   if (!actor.active) throw new HubError("Your staff record is inactive. Ask an admin to turn it back on.");
 }
 

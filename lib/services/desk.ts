@@ -215,6 +215,7 @@ export async function updateGraphicsRequest(
 export async function createTimeAway(
   deps: Deps,
   input: { kind: string; start: string; end: string; halfDay: boolean; notes: string; coverage: string },
+  options: { saveFile?: (label: string) => Promise<string> } = {},
 ): Promise<TimeAway> {
   assertActive(deps.actor);
   if (!(AWAY_KINDS as readonly string[]).includes(input.kind)) throw new HubError("Choose a type of time away.");
@@ -239,6 +240,8 @@ export async function createTimeAway(
     status: "Pending",
     created: day(deps),
     updated: day(deps),
+    // Saved last, once every check above has passed.
+    file: options.saveFile ? await options.saveFile(`${deps.actor.name} ${input.kind}`) : "",
   };
   await deps.store.createTimeAway(row);
   await announce(deps, { type: "away.created", away: row, approver: await awayApprover(deps) });

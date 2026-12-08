@@ -261,7 +261,11 @@ Graphics are saved to the **Staff Hub Graphics** folder in the 1. Admin and Oper
 
 ### Files on requests
 
-Every request form except Time away has an optional file drop: drop a file on the dashed box or tap it to choose one. It takes a PNG, JPG, WebP or GIF image, or a PDF, up to 4 MB (big photos are shrunk first). The file is saved to the same Staff Hub Graphics folder, but only once the rest of the request is filled in correctly, and its Drive link goes in the request's **File** column. On the request, pictures show a preview, and any signed-in staff member can tap **Download**. So whoever posts, like Julie, can grab the file without access to the Drive folder. Rows with a file say "file attached" in the request lists.
+Every request form, Time away included, has an optional file drop: drop a file on the dashed box or tap it to choose one. It takes a PNG, JPG, WebP or GIF image, or a PDF, up to 4 MB (big photos are shrunk first). Files are saved to the same Staff Hub Graphics folder, but only once the rest of the request is filled in correctly.
+
+Files can also be added later. Every request page has a **Files** section with an **Add a file** box, for a graphic that's ready after the request was sent or the finished piece. The person who asked, whoever has the request (for time away, the approver), and admins can add files or remove one. A request keeps up to 10. When a file is added, the person who asked and whoever has it get an alert (not the person who added it). Removing a file takes it off the request but leaves it in the Drive folder.
+
+Anyone on staff can preview pictures and tap **Download** on any file, so whoever posts, like Julie, can grab it without access to the Drive folder. PDFs always download. The **File** column on Requests, Graphics Requests and Time Away holds one Drive link per line. Rows with files say "file attached" in the request lists.
 
 ## Social media requests
 

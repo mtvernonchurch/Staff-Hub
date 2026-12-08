@@ -470,6 +470,7 @@ function AwayForm({ people, approver, viewer }: { people: StaffMember[]; approve
         </select>
       </label>
       <label className="field">Notes <span>optional</span><textarea name="notes" maxLength={1000} /></label>
+      <FileDrop label="File" hint="optional, such as a conference flyer or schedule (image or PDF, up to 4 MB)" />
       <SubmitButton className="btn btn-primary">Send for approval</SubmitButton>
     </form>
   );

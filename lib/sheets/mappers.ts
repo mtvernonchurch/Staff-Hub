@@ -336,6 +336,7 @@ export function timeAwayCells(row: Partial<TimeAway>): Record<string, string> {
   if (row.status !== undefined) cells.Status = row.status;
   if (row.created !== undefined) cells.Created = row.created;
   if (row.updated !== undefined) cells.Updated = row.updated;
+  if (row.file !== undefined) cells.File = row.file;
   return cells;
 }
 
@@ -354,6 +355,7 @@ export function toTimeAway(record: Record<string, string>): TimeAway | null {
     status: cell(record, "Status") || "Pending",
     created: cell(record, "Created"),
     updated: cell(record, "Updated"),
+    file: cell(record, "File"),
   };
 }
 

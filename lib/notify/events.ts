@@ -16,6 +16,7 @@ export type HubEvent =
   | { type: "graphics.updated"; before: GraphicsRequest; after: GraphicsRequest }
   | { type: "away.created"; away: TimeAway; approver?: string }
   | { type: "away.decided"; away: TimeAway }
+  | { type: "file.added"; title: string; path: string; requestedBy: string; assignedTo: string }
   | { type: "task.assigned"; item: ActionItem }
   | { type: "pin.posted"; pin: StaffPin };
 
@@ -284,6 +285,14 @@ function draftNotices(event: HubEvent, actor: StaffMember, staff: StaffMember[])
     }
     case "request.updated":
       return requestNotices(event, actor, staff);
+    case "file.added":
+      // The person who asked and whoever has it hear about it (not the person who added it).
+      return to([...byName(staff, event.requestedBy), ...handlers(staff, event.assignedTo)], {
+        title: `File added: ${event.title}`,
+        body: `${actor.name} added a file. Open the request to see it or download it.`,
+        path: event.path,
+        tag: `file-${event.path}`,
+      });
     case "graphics.created": {
       const row = event.request;
       return to(handlers(staff, row.assignedTo), {

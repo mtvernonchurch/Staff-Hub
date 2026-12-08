@@ -130,7 +130,7 @@ export function deskRows(
       when: `${formatFriendly(row.start)}${row.end && row.end !== row.start ? `–${formatFriendly(row.end)}` : ""}`,
       updated: row.updated || row.created,
       shortNotice: false,
-      hasFile: false,
+      hasFile: Boolean(row.file),
       // Time away stays on the list until it is decided.
       finished: row.status !== "Pending",
       waitingOn: (person: StaffMember) => row.status === "Pending" && decidesAway(person, row, approver),

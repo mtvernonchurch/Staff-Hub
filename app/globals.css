@@ -774,7 +774,15 @@ button:disabled { cursor: not-allowed; }
 }
 .file-drop-remove { justify-self: start; }
 
-/* A file attached to a request, with a Download button. */
-.request-file { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 12px 0; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-inner); }
-.request-file img { width: 120px; max-height: 120px; object-fit: contain; border-radius: 8px; background: #f1f3ef; }
-.request-file-text { display: grid; gap: 6px; }
+/* The files on a request, each with a Download button, then a box to add another. */
+.request-files { margin: 16px 0; padding-top: 14px; border-top: 1px solid var(--line); }
+.request-files-title { display: flex; align-items: center; gap: 8px; font-size: 1.05rem; margin: 0 0 8px; }
+.request-files-title span { color: var(--muted); font-weight: 500; }
+.request-file-list { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 10px; }
+.request-file { display: flex; gap: 12px; align-items: center; padding: 10px; border: 1px solid var(--line); border-radius: var(--radius-inner); }
+.request-file-thumb img { display: block; width: 72px; height: 72px; object-fit: cover; border-radius: 8px; background: #f1f3ef; }
+.request-file-icon { width: 72px; height: 72px; flex: none; display: grid; place-items: center; border-radius: 8px; background: var(--paper-deep); color: var(--navy); }
+.request-file-text { display: grid; gap: 6px; min-width: 0; }
+.request-file-text .button-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+.request-file-text form { margin: 0; }
+.request-file-add { margin-top: 4px; }

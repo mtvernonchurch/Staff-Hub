@@ -9,7 +9,8 @@ import { chicagoToday, formatFriendly } from "@/lib/domain/dates";
 import { namesMatch } from "@/lib/domain/people";
 import { requireStaff } from "@/lib/session";
 import { SubmitButton } from "@/components/submit-button";
-import { RequestFile } from "@/components/request-file";
+import { RequestFiles } from "@/components/request-files";
+import { canChangeFiles } from "@/lib/domain/request-files";
 
 export const metadata = { title: "Graphics request" };
 
@@ -47,8 +48,8 @@ export default async function GraphicsRequestPage({
         <p><strong>What&apos;s needed. </strong>{request.needed}</p>
         <p><strong>Platforms. </strong>{request.platforms}</p>
         <p className="prose">{request.description}</p>
-        {request.file ? <RequestFile link={request.file} /> : null}
         {splitList(request.links).map((link) => <p key={link}><OutLink href={link}>{link}</OutLink></p>)}
+        <RequestFiles cell={request.file} kind="graphics" id={request.id} returnTo={`/requests/graphics/${request.id}`} canChange={canChangeFiles(staff, request)} />
         {canUpdate ? (
           <form action={updateGraphicsRequestAction} className="stack-form">
             <input type="hidden" name="returnTo" value={`/requests/graphics/${request.id}`} />
