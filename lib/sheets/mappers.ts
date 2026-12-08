@@ -297,6 +297,7 @@ export function graphicsCells(row: Partial<GraphicsRequest>): Record<string, str
   if (row.assignedTo !== undefined) cells["Assigned To"] = row.assignedTo;
   if (row.created !== undefined) cells.Created = row.created;
   if (row.updated !== undefined) cells.Updated = row.updated;
+  if (row.file !== undefined) cells.File = row.file;
   return cells;
 }
 
@@ -318,6 +319,7 @@ export function toGraphicsRequest(record: Record<string, string>): GraphicsReque
     assignedTo: cell(record, "Assigned To"),
     created: cell(record, "Created"),
     updated: cell(record, "Updated"),
+    file: cell(record, "File"),
   };
 }
 
@@ -477,6 +479,7 @@ export function requestCells(row: Partial<DeskRequest>): Record<string, string> 
   if (row.draftLink !== undefined) cells["Draft Link"] = row.draftLink;
   if (row.created !== undefined) cells.Created = row.created;
   if (row.updated !== undefined) cells.Updated = row.updated;
+  if (row.file !== undefined) cells.File = row.file;
   return cells;
 }
 
@@ -496,6 +499,7 @@ export function toRequest(record: Record<string, string>): DeskRequest | null {
     draftLink: cell(record, "Draft Link"),
     created: cell(record, "Created"),
     updated: cell(record, "Updated"),
+    file: cell(record, "File"),
   };
 }
 

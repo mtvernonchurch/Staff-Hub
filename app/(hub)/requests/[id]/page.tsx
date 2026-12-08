@@ -5,9 +5,11 @@ import { Flash, OutLink, PageHeader } from "@/components/ui";
 import { StaffOptions } from "@/components/records";
 import { isAdmin } from "@/lib/domain/access";
 import { formatFriendly } from "@/lib/domain/dates";
+import { namesMatch } from "@/lib/domain/people";
 import { allowedRequestStatuses, isCalendarRequest, isMaintenanceRequest, isSocialRequest, isSupplyOrder, routedNeed } from "@/lib/domain/permissions";
 import { requireStaff } from "@/lib/session";
 import { SubmitButton } from "@/components/submit-button";
+import { RequestFile } from "@/components/request-file";
 
 export const metadata = { title: "Request" };
 
@@ -25,6 +27,7 @@ export default async function RequestPage({
   if (!request) notFound();
   const options = allowedRequestStatuses(staff, request);
   const admin = isAdmin(staff);
+  const assignee = Boolean(request.assignedTo && namesMatch(staff.name, request.assignedTo));
   const returnTo = `/requests/${request.id}`;
   const supplies = isSupplyOrder(request);
   const calendar = isCalendarRequest(request);
@@ -49,25 +52,24 @@ export default async function RequestPage({
         <p className="prose">{request.details}</p>
         {routed ? null : <p><strong>What&apos;s needed. </strong>{request.needed}</p>}
         {request.link ? <p><OutLink href={request.link}>{supplies ? "Where to buy it" : maintenance ? "Photo" : social ? "Graphic or photo" : "Reference link"}</OutLink></p> : null}
+        {request.file ? <RequestFile link={request.file} /> : null}
         {request.draftLink ? <p><OutLink href={request.draftLink}>Draft</OutLink></p> : null}
         {options.length > 0 ? (
           <form action={updateRequestAction} className="stack-form">
             <input type="hidden" name="returnTo" value={returnTo} />
             <input type="hidden" name="id" value={request.id} />
             {admin ? (
-              <>
-                <label className="field">Assign to
-                  <select name="assignedTo" defaultValue={request.assignedTo}>
-                    <option value="">Unassigned</option>
-                    <StaffOptions staff={people} />
-                  </select>
-                </label>
-                {routed ? null : (
-                  <label className="field">Draft link <span>https, required before review</span>
-                    <input name="draftLink" defaultValue={request.draftLink} placeholder="https://" />
-                  </label>
-                )}
-              </>
+              <label className="field">Assign to
+                <select name="assignedTo" defaultValue={request.assignedTo}>
+                  <option value="">Unassigned</option>
+                  <StaffOptions staff={people} />
+                </select>
+              </label>
+            ) : null}
+            {(admin || assignee) && !routed ? (
+              <label className="field">Draft link <span>https, only needed to ask for review</span>
+                <input name="draftLink" defaultValue={request.draftLink} placeholder="https://" />
+              </label>
             ) : null}
             <label className="field">Move it to
               <select name="status" defaultValue={request.status}>
@@ -86,7 +88,7 @@ export default async function RequestPage({
                     ? "Pick someone in Assign to and save to hand it off; they get an alert. Mark it In progress when work starts and Done when it's fixed. The person who asked hears each step."
                   : social
                     ? "Mark it In progress while you write it, and Done once it's posted or scheduled. The person who asked hears each step."
-                  : "A new request waits on an admin. Ready for review waits on the person who asked. Their yes applies to the draft link that is saved."}
+                  : "Once it's assigned, it sits only on that person's list (until then, on the admins' lists). Ready for review waits on the person who asked, and their yes applies to the saved draft link. Done finishes it and clears it from everyone's list."}
             </p>
             <SubmitButton className="btn btn-primary">Save</SubmitButton>
           </form>

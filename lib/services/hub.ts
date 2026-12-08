@@ -582,10 +582,15 @@ async function routedOwnerName(store: HubStore, need: RoutedNeed): Promise<strin
   return staff.find((person) => person.active && namesMatch(person.name, name))?.name ?? "";
 }
 
+/** An optional file dropped into a request form. It is saved to Drive only after the request passes its checks. */
+export type RequestFileOption = { saveFile?: (label: string) => Promise<string> };
+
 async function saveNewRequest(
   deps: Deps,
   input: { title: string; details: string; neededBy: string; link: string; needed: string; assignedTo: string },
+  options: RequestFileOption = {},
 ): Promise<DeskRequest> {
+  const file = options.saveFile ? await options.saveFile(input.title) : "";
   const row: DeskRequest = {
     id: newId("req"),
     title: input.title,
@@ -599,6 +604,7 @@ async function saveNewRequest(
     draftLink: "",
     created: day(deps),
     updated: day(deps),
+    file,
   };
   await deps.store.createRequest(row);
   await announce(deps, { type: "request.created", request: row });
@@ -608,6 +614,7 @@ async function saveNewRequest(
 export async function createRequest(
   deps: Deps,
   input: { title: string; details: string; neededBy: string; link: string; channels: string[] },
+  options: RequestFileOption = {},
 ) {
   assertActive(deps.actor);
   const title = input.title.trim();
@@ -631,11 +638,11 @@ export async function createRequest(
     link: optionalHttps(input.link, "The link"),
     needed: channels.join(", "),
     assignedTo: supplies ? await routedOwnerName(deps.store, SUPPLY_NEED) : "",
-  });
+  }, options);
 }
 
 /** A new event, a room reservation, or a change, for whoever keeps the Planning Center calendar. */
-export async function createCalendarRequest(deps: Deps, input: CalendarRequestInput) {
+export async function createCalendarRequest(deps: Deps, input: CalendarRequestInput, options: RequestFileOption = {}) {
   assertActive(deps.actor);
   const draft = calendarRequestDraft(input, deps.today ?? chicagoToday());
   return saveNewRequest(deps, {
@@ -645,11 +652,11 @@ export async function createCalendarRequest(deps: Deps, input: CalendarRequestIn
     link: "",
     needed: CALENDAR_NEED,
     assignedTo: await routedOwnerName(deps.store, CALENDAR_NEED),
-  });
+  }, options);
 }
 
 /** A Facebook or Instagram post. Goes to the Social Media Owner, who writes and posts it. */
-export async function createSocialRequest(deps: Deps, input: SocialRequestInput) {
+export async function createSocialRequest(deps: Deps, input: SocialRequestInput, options: RequestFileOption = {}) {
   assertActive(deps.actor);
   const draft = socialRequestDraft(input, deps.today ?? chicagoToday());
   const ministry = input.ministry.trim();
@@ -666,11 +673,11 @@ export async function createSocialRequest(deps: Deps, input: SocialRequestInput)
     link: optionalHttps(draft.link, "The graphic link"),
     needed: SOCIAL_NEED,
     assignedTo: await routedOwnerName(deps.store, SOCIAL_NEED),
-  });
+  }, options);
 }
 
 /** Something broken or unsafe. Goes to the Maintenance Owner, who can pass it on. */
-export async function createMaintenanceRequest(deps: Deps, input: MaintenanceRequestInput) {
+export async function createMaintenanceRequest(deps: Deps, input: MaintenanceRequestInput, options: RequestFileOption = {}) {
   assertActive(deps.actor);
   const draft = maintenanceRequestDraft(input, deps.today ?? chicagoToday());
   return saveNewRequest(deps, {
@@ -680,7 +687,7 @@ export async function createMaintenanceRequest(deps: Deps, input: MaintenanceReq
     link: optionalHttps(draft.link, "The photo link"),
     needed: MAINTENANCE_NEED,
     assignedTo: await routedOwnerName(deps.store, MAINTENANCE_NEED),
-  });
+  }, options);
 }
 
 export async function updateRequest(
@@ -697,7 +704,8 @@ export async function updateRequest(
     next.assignedTo = input.assignedTo.trim() ? await activeOwner(deps.store, input.assignedTo) : "";
   }
   if (input.draftLink !== undefined && input.draftLink.trim() !== existing.draftLink.trim()) {
-    if (!isAdmin(deps.actor)) throw new HubError("Only an admin can attach a draft link.");
+    const assignee = Boolean(existing.assignedTo && namesMatch(deps.actor.name, existing.assignedTo));
+    if (!isAdmin(deps.actor) && !assignee) throw new HubError("Only an admin or the person it's assigned to can attach a draft link.");
     next.draftLink = optionalHttps(input.draftLink, "The draft link");
   }
   if (input.status !== undefined && input.status !== existing.status) {
