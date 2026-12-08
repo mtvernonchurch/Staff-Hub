@@ -786,3 +786,12 @@ button:disabled { cursor: not-allowed; }
 .request-file-text .button-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
 .request-file-text form { margin: 0; }
 .request-file-add { margin-top: 4px; }
+
+/* Time away: the approver's note, the decision, and the send-again form. */
+.away-note { margin: 12px 0; padding: 12px 14px; border-radius: var(--radius-inner); background: var(--paper-deep); }
+.away-note.is-open { background: #fff4e5; border-left: 4px solid #b45309; }
+.away-note p { margin: 4px 0 0; white-space: pre-wrap; }
+.away-calendar form { display: grid; gap: 6px; justify-items: start; }
+.away-decide, .away-resend { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); display: grid; gap: 14px; }
+.away-decide > form:first-of-type .btn { min-width: 160px; }
+.away-deny { justify-self: start; }

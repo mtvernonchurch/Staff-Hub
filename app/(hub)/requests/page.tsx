@@ -24,7 +24,7 @@ import { Flash, PageHeader } from "@/components/ui";
 import type { Ministry, StaffMember } from "@/lib/data/types";
 import { isAdmin } from "@/lib/domain/access";
 import { chicagoToday, formatUsDate, toInputDate } from "@/lib/domain/dates";
-import { AWAY_KINDS, GRAPHICS_FORM_NEEDS, GRAPHICS_PLATFORMS } from "@/lib/domain/desk";
+import { GRAPHICS_FORM_NEEDS, GRAPHICS_PLATFORMS } from "@/lib/domain/desk";
 import { namesMatch } from "@/lib/domain/people";
 import { GENERAL_REQUEST_CHANNELS, deskRows } from "@/lib/domain/request-desk";
 import { requireStaff } from "@/lib/session";
@@ -34,6 +34,7 @@ import { SOCIAL_PLATFORMS } from "@/lib/domain/social-request";
 import { loadRooms, type LoadResult } from "@/lib/pco/load";
 import { SubmitButton } from "@/components/submit-button";
 import { FileDrop } from "@/components/file-drop";
+import { AwayFields } from "@/components/away-fields";
 
 export const metadata = { title: "Requests" };
 
@@ -454,22 +455,8 @@ function AwayForm({ people, approver, viewer }: { people: StaffMember[]; approve
   return (
     <form action={createTimeAwayAction} className="stack-form">
       <input type="hidden" name="returnTo" value="/requests?new=away" />
-      <p className="hint">This goes to {decider} to approve. Once it&apos;s approved, it shows on the Calendar for the staff.</p>
-      <label className="field">Type
-        <select name="kind" required defaultValue="PTO/vacation">
-          {AWAY_KINDS.map((kind) => <option key={kind}>{kind}</option>)}
-        </select>
-      </label>
-      <label className="field">Start<input type="date" name="start" required /></label>
-      <label className="field">End<input type="date" name="end" required /></label>
-      <label className="checks"><input type="checkbox" name="halfDay" value="yes" /> Half day (uses the start date)</label>
-      <label className="field">Who&apos;s covering <span>optional</span>
-        <select name="coverage" defaultValue="">
-          <option value="">No one named</option>
-          <StaffOptions staff={people} />
-        </select>
-      </label>
-      <label className="field">Notes <span>optional</span><textarea name="notes" maxLength={1000} /></label>
+      <p className="hint">This goes to {decider} to approve. They can approve it or send it back with a note. Once it&apos;s approved, it shows on the hub&apos;s Calendar and the Staff Time Off Google calendar.</p>
+      <AwayFields people={people} />
       <FileDrop label="File" hint="optional, such as a conference flyer or schedule (image or PDF, up to 4 MB)" />
       <SubmitButton className="btn btn-primary">Send for approval</SubmitButton>
     </form>

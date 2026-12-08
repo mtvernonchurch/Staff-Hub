@@ -17,7 +17,7 @@ Dates are text in `M/D/YYYY`. People are stored by name. Optional columns are ad
 | Staff Announcement Acks | Ack ID, Pin ID, Staff, Acknowledged On | |
 | Hub Settings | Setting, Value | |
 | Graphics Requests | Request ID, Requested By, Ministry, What's Needed, Platforms, Event, Event Date, Needed By, Description, Links, Status, Assigned To, Created, Updated, File | |
-| Time Away | Away ID, Requested By, Type, Start, End, Half Day, Notes, Coverage, Status, Created, Updated, File | |
+| Time Away | Away ID, Requested By, Type, Start, End, Half Day, Notes, Coverage, Status, Created, Updated, File, Approver Note, Calendar Event | |
 | Work Status | Status ID, Date, Staff, Place, Note | |
 | Care Notes | Care Note ID, Meeting, Name, Action, Custom, Details, Assignee, Done, Action Item | |
 | Sunday Checklist | Check ID, Meeting, Order, Area, Owner, What's Covered, Ready, Notes | |
@@ -45,6 +45,7 @@ Meeting mode uses the existing Meetings, Action Items, and Announcements tabs.
 - **Staff Announcement Acks** is one row per person who tapped Got it. Staff is their name. The hub adds both tabs the first time they are needed.
 - **Hub Settings** holds one row per setting. `Graphics Owner` is the staff name who receives new graphics requests. `Office Supplies Owner` receives office supply orders, `Calendar Owner` receives calendar requests, `Social Media Owner` receives social media requests, `Maintenance Owner` receives maintenance requests first (and can assign each one on), and `Time Away Approver` approves time away; admins can set each of these on the Requests page. `Graphics Folder` is the Google Drive folder id where announcement graphics are saved (the Staff Hub Graphics folder, shared with the hub's service account as an editor). Change that cell to move the work to someone else. No name is hard-coded in the app. For the live sheet, set it to Steven Holland until you want a different person. Sample mode uses Avery Quinn.
 - **File** on Requests, Graphics Requests and Time Away holds the Drive links to a request's files (images or PDFs in the Staff Hub Graphics folder), one per line, up to 10. The hub adds the column the first time it writes a request.
+- **Time Away** status is Pending, Needs changes (sent back with an Approver Note), Approved or Denied. **Calendar Event** is the Google Calendar event id on the Staff Time Off calendar.
 - **Graphics Requests** status is New, In progress, Ready for review, or Done. What's Needed and Platforms are comma-separated. Needed By under 7 days is a warning, not a block.
 - **Time Away** type is PTO/vacation, Sick, Personal, Conference/training, or Other. Half Day is TRUE or FALSE. Status is Pending, Approved, or Denied. An admin approves or denies. Approved rows that cover today show on Home under Who's out.
 - **Work Status** is where someone is working on that date: In office, Working from home, Out, or Off-site/visiting. Home shows only today's rows. A new day starts blank.

@@ -15,6 +15,8 @@ export type HubEvent =
   | { type: "graphics.created"; request: GraphicsRequest }
   | { type: "graphics.updated"; before: GraphicsRequest; after: GraphicsRequest }
   | { type: "away.created"; away: TimeAway; approver?: string }
+  | { type: "away.noted"; away: TimeAway; from: string }
+  | { type: "away.resent"; away: TimeAway; approver?: string }
   | { type: "away.decided"; away: TimeAway }
   | { type: "file.added"; title: string; path: string; requestedBy: string; assignedTo: string }
   | { type: "task.assigned"; item: ActionItem }
@@ -310,6 +312,25 @@ function draftNotices(event: HubEvent, actor: StaffMember, staff: StaffMember[])
       return to(deciders, {
         title: `Time away request: ${row.requestedBy}`,
         body: `${row.kind}, ${dates(row.start, row.end, row.halfDay)}.${row.coverage ? ` Coverage: ${row.coverage}.` : ""}`,
+        path: `/requests/away/${row.id}`,
+        tag: `away-${row.id}`,
+      });
+    }
+    case "away.noted": {
+      const row = event.away;
+      return to(byName(staff, row.requestedBy), {
+        title: `Note on your time away from ${event.from}`,
+        body: `${shorten(row.approverNote ?? "", 160)} Open it to make changes and send it again.`,
+        path: `/requests/away/${row.id}`,
+        tag: `away-${row.id}`,
+      });
+    }
+    case "away.resent": {
+      const row = event.away;
+      const deciders = staff.filter((person) => person.active && decidesAway(person, row, event.approver ?? ""));
+      return to(deciders, {
+        title: `Time away updated: ${row.requestedBy}`,
+        body: `Sent back for approval. ${row.kind}, ${dates(row.start, row.end, row.halfDay)}.`,
         path: `/requests/away/${row.id}`,
         tag: `away-${row.id}`,
       });
