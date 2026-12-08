@@ -51,8 +51,11 @@ export function waitingOnRequest(person: StaffMember, row: DeskRequest): boolean
     if (!open.includes(row.status)) return false;
     return row.assignedTo ? namesMatch(person.name, row.assignedTo) : isAdmin(person);
   }
-  if (isAdmin(person) && ["New", "In progress", "Changes requested", "Approved"].includes(row.status)) return true;
-  return namesMatch(person.name, row.requestedBy) && row.status === "Ready for review";
+  // A draft ready for review waits on the person who asked.
+  if (row.status === "Ready for review") return namesMatch(person.name, row.requestedBy);
+  if (!["New", "In progress", "Changes requested", "Approved"].includes(row.status)) return false;
+  // Once it's assigned, it sits only on that person's list. Until then, an admin needs to pick it up.
+  return row.assignedTo ? namesMatch(person.name, row.assignedTo) : isAdmin(person);
 }
 
 export function waitingOnGraphics(person: StaffMember, row: GraphicsRequest): boolean {

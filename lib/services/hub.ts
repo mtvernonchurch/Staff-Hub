@@ -697,7 +697,8 @@ export async function updateRequest(
     next.assignedTo = input.assignedTo.trim() ? await activeOwner(deps.store, input.assignedTo) : "";
   }
   if (input.draftLink !== undefined && input.draftLink.trim() !== existing.draftLink.trim()) {
-    if (!isAdmin(deps.actor)) throw new HubError("Only an admin can attach a draft link.");
+    const assignee = Boolean(existing.assignedTo && namesMatch(deps.actor.name, existing.assignedTo));
+    if (!isAdmin(deps.actor) && !assignee) throw new HubError("Only an admin or the person it's assigned to can attach a draft link.");
     next.draftLink = optionalHttps(input.draftLink, "The draft link");
   }
   if (input.status !== undefined && input.status !== existing.status) {

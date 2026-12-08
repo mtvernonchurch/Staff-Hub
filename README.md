@@ -238,6 +238,17 @@ The token is a personal access token (HTTP Basic auth). It needs Calendar, Check
 
 Workflow cards on Home are the ones assigned to the signed-in email. Sample mode reads the **Workflow Cards** tab. `DATA_SOURCE_WORKFLOWS=pco` does not call Planning Center yet. The People API for that later step is `GET https://api.planningcenteronline.com/people/v2/workflows` and `GET https://api.planningcenteronline.com/people/v2/workflows/{workflow_id}/cards`.
 
+## Whose list a request is on
+
+A request sits on one person's **Needs you** list (and their Tasks page) at a time:
+
+- Until someone has it, it's on every admin's list (or the owner set in Hub Settings, for graphics, social media, calendar, maintenance and supplies).
+- Once it's assigned, it leaves everyone else's list and sits only on the assigned person's. That person can move it along and finish it, even if they aren't an admin.
+- A draft marked **Ready for review** goes back to the person who asked until they approve it or ask for changes.
+- **Done**, **Declined** and **Withdrawn** take it off every list. The Requests page keeps the last ten under **Recently finished**, folded away.
+
+Requests you sent that someone else is working on show under **Sent by you** until they're done.
+
 ## Office supply orders
 
 Anyone can order office supplies from **Requests → Make a request → Office supplies**. The order goes to the person named in Hub Settings as **Office Supplies Owner** (set it on the Requests page as an admin). That person gets an alert, sees the order under **Needs you**, and moves it to **Ordered** and then **Done**; the person who asked hears about each step. Supply orders live on the Requests tab with `Office supplies` in the Needed column. If no owner is set, orders go to every admin.

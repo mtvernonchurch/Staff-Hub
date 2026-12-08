@@ -136,8 +136,9 @@ export default async function RequestsPage({
         <DeskList rows={waiting} viewer={staff} empty="Nothing is waiting on you." />
       </section>
       <section className="card" style={{ marginTop: 16 }}>
-        <Heading icon={Inbox}>Your requests</Heading>
-        <DeskList rows={mine} viewer={staff} empty="You have no open requests." />
+        <Heading icon={Inbox}>Sent by you</Heading>
+        <p className="hint">Waiting on someone else. Each one leaves this list when it&apos;s done.</p>
+        <DeskList rows={mine} viewer={staff} empty="Nothing you sent is still open." />
       </section>
       <section className="card" style={{ marginTop: 16 }}>
         <Heading icon={Inbox}>Everyone else&apos;s open requests</Heading>
@@ -145,7 +146,11 @@ export default async function RequestsPage({
       </section>
       <section className="card" style={{ marginTop: 16 }}>
         <Heading icon={Inbox}>Recently finished</Heading>
-        <DeskList rows={finished} viewer={staff} empty="None yet." />
+        <details>
+          <summary>Show the last {finished.length}</summary>
+          <p className="hint">Done, declined and withdrawn requests. They&apos;re off everyone&apos;s list and kept here for reference.</p>
+          <DeskList rows={finished} viewer={staff} empty="None yet." />
+        </details>
       </section>
 
       {isAdmin(staff) ? (

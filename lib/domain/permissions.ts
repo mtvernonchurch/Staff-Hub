@@ -114,15 +114,18 @@ export function allowedRequestStatuses(
   const need = routedNeed(request);
   if (need) return routedStatuses(actor, request, need);
   const mine = namesMatch(actor.name, request.requestedBy);
-  const admin = isAdmin(actor);
+  // An admin, or the person it's assigned to, works the request.
+  const handler = isAdmin(actor) || Boolean(request.assignedTo && namesMatch(actor.name, request.assignedTo));
   const next = new Set<RequestStatus>();
-  if (admin) {
+  if (handler) {
     if (request.status === "New" || request.status === "Changes requested") {
       next.add("In progress");
       next.add("Declined");
     }
     if (request.status === "In progress") {
       next.add("Ready for review");
+      // Not every request needs a draft reviewed. Done finishes it and clears it from every list.
+      next.add("Done");
       next.add("Declined");
     }
     if (request.status === "Ready for review") next.add("In progress");
