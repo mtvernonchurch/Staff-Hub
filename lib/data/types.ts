@@ -111,6 +111,8 @@ export type GraphicsRequest = {
   created: string;
   /** M/D/YYYY of the last change. Older rows may not have it. */
   updated?: string;
+  /** Drive link to a file dropped in with the request, saved in the Staff Hub Graphics folder. */
+  file?: string;
 };
 
 export type TimeAway = {
@@ -212,6 +214,8 @@ export type DeskRequest = {
   created: string;
   /** M/D/YYYY of the last change. Older rows may not have it. */
   updated?: string;
+  /** Drive link to a file dropped in with the request, saved in the Staff Hub Graphics folder. */
+  file?: string;
 };
 
 export type PinnedDocument = {

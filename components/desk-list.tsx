@@ -20,6 +20,7 @@ export function DeskList({ rows, viewer, empty }: { rows: DeskRow[]; viewer: Sta
             {KIND_LABEL[row.kind]} · {namesMatch(viewer.name, row.requestedBy) ? "You asked" : row.requestedBy}
             {row.when ? ` · ${row.when}` : ""}
             {row.shortNotice ? " · short notice" : ""}
+            {row.hasFile ? " · file attached" : ""}
           </span>
           <span className="desk-row-sub">
             {row.handler ? `${row.handler} · ` : ""}

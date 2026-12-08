@@ -12,10 +12,12 @@ export const GRAPHICS_FOLDER_SETTING = "Graphics Folder";
 /** Largest graphic the hub keeps. The browser shrinks bigger photos before sending. */
 export const GRAPHIC_MAX_BYTES = 4 * 1024 * 1024;
 const IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"];
+/** A file dropped into a request can also be a PDF, such as a flyer or a print proof. */
+const REQUEST_FILE_TYPES = [...IMAGE_TYPES, "application/pdf"];
 const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive";
 
 export type SavedGraphic = { id: string; link: string };
-export type GraphicFile = { body: ArrayBuffer; type: string };
+export type GraphicFile = { body: ArrayBuffer; type: string; name: string };
 
 
 /** Checks an uploaded graphic: an image, and not too big. Blank means none was picked. */
@@ -23,6 +25,14 @@ export function checkGraphic(file: File | null): File | null {
   if (!file || file.size === 0) return null;
   if (!IMAGE_TYPES.includes(file.type)) throw new HubError("The graphic needs to be a PNG, JPG, WebP or GIF image.");
   if (file.size > GRAPHIC_MAX_BYTES) throw new HubError("That graphic is over 4 MB. Save a smaller copy and try again.");
+  return file;
+}
+
+/** Checks a file dropped into a request: an image or a PDF, and not too big. Blank means none was picked. */
+export function checkRequestFile(file: File | null): File | null {
+  if (!file || file.size === 0) return null;
+  if (!REQUEST_FILE_TYPES.includes(file.type)) throw new HubError("The file needs to be a PNG, JPG, WebP or GIF image, or a PDF.");
+  if (file.size > GRAPHIC_MAX_BYTES) throw new HubError("That file is over 4 MB. Save a smaller copy and try again.");
   return file;
 }
 
@@ -54,7 +64,7 @@ export async function saveGraphic(store: HubStore, file: File, label: string): P
   const name = `${safeName(label)} - ${safeName(file.name)}`;
   if (dataMode() !== "sheets") {
     const id = `sample${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
-    sampleGraphics.set(id, { body, type: file.type });
+    sampleGraphics.set(id, { body, type: file.type, name });
     return { id, link: graphicLink(id) };
   }
   const folder = await graphicsFolder(store);
@@ -80,8 +90,9 @@ export async function saveGraphic(store: HubStore, file: File, label: string): P
 }
 
 /**
- * Reads a graphic for the hub to show. Only images inside the graphics folder
- * are served, so this can't be used to read any other file the hub can open.
+ * Reads a graphic or request file for the hub to show or download. Only images
+ * and PDFs inside the graphics folder are served, so this can't be used to read
+ * any other file the hub can open.
  */
 export async function readGraphic(store: HubStore, id: string): Promise<GraphicFile | null> {
   if (!/^[A-Za-z0-9_-]{10,}$/.test(id)) return null;
@@ -89,11 +100,16 @@ export async function readGraphic(store: HubStore, id: string): Promise<GraphicF
   const folder = await graphicsFolder(store);
   const token = await driveToken();
   const headers = { Authorization: `Bearer ${token}` };
-  const meta = await fetch(`https://www.googleapis.com/drive/v3/files/${id}?fields=mimeType,parents&supportsAllDrives=true`, { headers });
+  const meta = await fetch(`https://www.googleapis.com/drive/v3/files/${id}?fields=name,mimeType,parents&supportsAllDrives=true`, { headers });
   if (!meta.ok) return null;
-  const info = (await meta.json()) as { mimeType?: string; parents?: string[] };
-  if (!info.parents?.includes(folder) || !IMAGE_TYPES.includes(info.mimeType ?? "")) return null;
+  const info = (await meta.json()) as { name?: string; mimeType?: string; parents?: string[] };
+  if (!info.parents?.includes(folder) || !REQUEST_FILE_TYPES.includes(info.mimeType ?? "")) return null;
   const media = await fetch(`https://www.googleapis.com/drive/v3/files/${id}?alt=media&supportsAllDrives=true`, { headers });
   if (!media.ok) return null;
-  return { body: await media.arrayBuffer(), type: info.mimeType ?? "image/png" };
+  return { body: await media.arrayBuffer(), type: info.mimeType ?? "image/png", name: info.name ?? "file" };
+}
+
+/** Whether a file the hub serves is a picture it can show inline. */
+export function isImageType(type: string): boolean {
+  return IMAGE_TYPES.includes(type);
 }

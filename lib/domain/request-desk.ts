@@ -24,6 +24,8 @@ export type DeskRow = {
   when: string;
   updated: string;
   shortNotice: boolean;
+  /** A file was dropped in with the request. */
+  hasFile: boolean;
   finished: boolean;
   waitingOn: (person: StaffMember) => boolean;
 };
@@ -98,6 +100,7 @@ export function deskRows(
       when: row.neededBy ? `${isCalendarRequest(row) ? "on" : isSocialRequest(row) ? "post" : "needed"} ${formatFriendly(row.neededBy)}` : "no set date",
       updated: row.updated || row.created,
       shortNotice: !finished(row.status) && Boolean(row.neededBy) && isShortNotice(row.neededBy, today),
+      hasFile: Boolean(row.file),
       finished: finished(row.status),
       waitingOn: (person: StaffMember) => waitingOnRequest(person, row),
     })),
@@ -112,6 +115,7 @@ export function deskRows(
       when: row.neededBy ? `needed ${formatFriendly(row.neededBy)}` : "no set date",
       updated: row.updated || row.created,
       shortNotice: !finished(row.status) && Boolean(row.neededBy) && isShortNotice(row.neededBy, today),
+      hasFile: Boolean(row.file),
       finished: finished(row.status),
       waitingOn: (person: StaffMember) => waitingOnGraphics(person, row),
     })),
@@ -126,6 +130,7 @@ export function deskRows(
       when: `${formatFriendly(row.start)}${row.end && row.end !== row.start ? `–${formatFriendly(row.end)}` : ""}`,
       updated: row.updated || row.created,
       shortNotice: false,
+      hasFile: false,
       // Time away stays on the list until it is decided.
       finished: row.status !== "Pending",
       waitingOn: (person: StaffMember) => row.status === "Pending" && decidesAway(person, row, approver),

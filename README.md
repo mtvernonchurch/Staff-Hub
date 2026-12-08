@@ -259,6 +259,10 @@ Each week (one Monday staff meeting) has spots: **2 on stage** (Platform), **3 i
 
 Graphics are saved to the **Staff Hub Graphics** folder in the 1. Admin and Operations shared drive, which is shared with the hub's service account as an editor. Its folder id is the `Graphics Folder` row in Hub Settings. The hub shows each graphic to signed-in staff through `/api/graphics/<id>`, and only serves images from that folder. Photos over 3.5 MB are shrunk in the browser before they are sent. The hub's Google Cloud project needs the Google Drive API turned on.
 
+### Files on requests
+
+Every request form except Time away has an optional file drop: drop a file on the dashed box or tap it to choose one. It takes a PNG, JPG, WebP or GIF image, or a PDF, up to 4 MB (big photos are shrunk first). The file is saved to the same Staff Hub Graphics folder, but only once the rest of the request is filled in correctly, and its Drive link goes in the request's **File** column. On the request, pictures show a preview, and any signed-in staff member can tap **Download**. So whoever posts, like Julie, can grab the file without access to the Drive folder. Rows with a file say "file attached" in the request lists.
+
 ## Social media requests
 
 Anyone can ask for a Facebook or Instagram post from **Requests → Make a request → Social media post**. This is separate from **Graphics**, which is for having a graphic, slide, video, or print piece made. The form asks what the post is about, the ministry (optional), where to post it, the day to post it (or **No specific date**), what it should say, and an optional link to a graphic or photo.

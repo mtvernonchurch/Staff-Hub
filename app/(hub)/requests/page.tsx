@@ -33,6 +33,7 @@ import { MAINTENANCE_URGENCY } from "@/lib/domain/maintenance-request";
 import { SOCIAL_PLATFORMS } from "@/lib/domain/social-request";
 import { loadRooms, type LoadResult } from "@/lib/pco/load";
 import { SubmitButton } from "@/components/submit-button";
+import { FileDrop } from "@/components/file-drop";
 
 export const metadata = { title: "Requests" };
 
@@ -288,6 +289,7 @@ function GeneralForm({ today }: { today: string }) {
         <textarea name="details" required maxLength={2000} placeholder="Date, time, place, audience, and the exact wording." />
       </label>
       <NeededByField today={today} />
+      <FileDrop label="File" hint="optional, a graphic, slide or PDF to use (image or PDF, up to 4 MB)" />
       <label className="field">Link <span>optional, https</span><input name="link" placeholder="https://" /></label>
       <fieldset className="field">
         <legend>What do you need</legend>
@@ -339,6 +341,7 @@ function GraphicsForm({ ministries, owner, today }: { ministries: Ministry[]; ow
       <label className="field">Event date <span>optional, if it&apos;s for an event</span><input type="date" name="eventDate" /></label>
       <NeededByField today={today} />
       <label className="field">Description and copy<textarea name="description" required maxLength={2000} /></label>
+      <FileDrop label="File" hint="optional, a logo, photo or example to work from (image or PDF, up to 4 MB)" />
       <label className="field">Links <span>optional, one https link per line</span><textarea name="links" placeholder="https://" /></label>
       <SubmitButton className="btn btn-primary">Send graphics request</SubmitButton>
     </form>
@@ -365,7 +368,8 @@ function SocialForm({ ministries, owner, today }: { ministries: Ministry[]; owne
       <label className="field">What it should say
         <textarea name="copy" required maxLength={2000} placeholder="The wording you'd like, or the facts: what, when, where, and how to sign up." />
       </label>
-      <label className="field">Graphic or photo <span>optional, a Google Drive or https link</span>
+      <FileDrop label="Graphic or photo" hint="optional, drop in what to post (image or PDF, up to 4 MB)" />
+      <label className="field">Or a link to it <span>optional, a Google Drive or https link</span>
         <input name="link" type="url" placeholder="https://" />
       </label>
       <SubmitButton className="btn btn-primary">Send social media request</SubmitButton>
@@ -383,6 +387,7 @@ function CalendarForm({ owner, rooms, today }: { owner: string; rooms: LoadResul
         book the room yet. You&apos;ll get an alert when it&apos;s on the calendar.
       </p>
       <CalendarRequestFields rooms={rooms && rooms.ok ? rooms.data : []} roomsFailed={Boolean(rooms && !rooms.ok)} today={today} />
+      <FileDrop label="File" hint="optional, such as a flyer or room layout (image or PDF, up to 4 MB)" />
       <SubmitButton className="btn btn-primary">Send calendar request</SubmitButton>
     </form>
   );
@@ -417,7 +422,8 @@ function MaintenanceForm({ owner, rooms }: { owner: string; rooms: LoadResult<st
       <label className="field">What&apos;s wrong
         <textarea name="details" required maxLength={1500} placeholder="What you saw, and anything you already tried." />
       </label>
-      <label className="field">Photo link <span>optional, a Google Drive link to a picture</span>
+      <FileDrop label="Photo" hint="optional, a picture of the problem (up to 4 MB)" />
+      <label className="field">Or a photo link <span>optional, a Google Drive link to a picture</span>
         <input name="link" type="url" placeholder="https://" />
       </label>
       <SubmitButton className="btn btn-primary">Send maintenance request</SubmitButton>
@@ -437,6 +443,7 @@ function SupplyForm({ owner, today }: { owner: string; today: string }) {
       </label>
       <NeededByField today={today} warnShort={false} />
       <label className="field">Where to buy it <span>optional, https link</span><input name="link" placeholder="https://" /></label>
+      <FileDrop label="Picture or list" hint="optional, a photo of the item or a list (image or PDF, up to 4 MB)" />
       <SubmitButton className="btn btn-primary">Send order</SubmitButton>
     </form>
   );

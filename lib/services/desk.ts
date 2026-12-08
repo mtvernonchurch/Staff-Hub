@@ -145,6 +145,7 @@ export async function createGraphicsRequest(
     description: string;
     links: string;
   },
+  options: { saveFile?: (label: string) => Promise<string> } = {},
 ): Promise<GraphicsRequest> {
   assertActive(deps.actor);
   const ministry = input.ministry.trim();
@@ -179,6 +180,8 @@ export async function createGraphicsRequest(
     assignedTo,
     created: day(deps),
     updated: day(deps),
+    // Saved last, once every check above has passed.
+    file: options.saveFile ? await options.saveFile(event) : "",
   };
   await deps.store.createGraphicsRequest(row);
   await announce(deps, { type: "graphics.created", request: row });

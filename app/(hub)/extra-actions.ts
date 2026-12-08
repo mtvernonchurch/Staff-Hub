@@ -7,6 +7,7 @@ import { safeReturnTo, withQuery } from "@/lib/domain/links";
 import { HubError } from "@/lib/hub-error";
 import { acknowledgeStaffPin, createStaffPin, deleteStaffPin, updateStaffPin } from "@/lib/services/pins";
 import { createCalendarRequest, createMaintenanceRequest, createSocialRequest } from "@/lib/services/hub";
+import { requestFileFromForm } from "@/lib/graphics/request-file";
 import {
   createGraphicsRequest,
   createTimeAway,
@@ -132,6 +133,7 @@ export async function createCalendarRequestAction(formData: FormData) {
         setup: field(formData, "setup"),
         notes: field(formData, "notes"),
       },
+      { saveFile: requestFileFromForm(formData, store) },
     );
   });
 }
@@ -157,6 +159,7 @@ export async function createMaintenanceRequestAction(formData: FormData) {
         details: field(formData, "details"),
         link: field(formData, "link"),
       },
+      { saveFile: requestFileFromForm(formData, store) },
     );
   });
 }
@@ -191,6 +194,7 @@ export async function createSocialRequestAction(formData: FormData) {
         copy: field(formData, "copy"),
         link: field(formData, "link"),
       },
+      { saveFile: requestFileFromForm(formData, store) },
     );
   });
 }
@@ -211,6 +215,7 @@ export async function createGraphicsRequestAction(formData: FormData) {
         description: field(formData, "description"),
         links: field(formData, "links"),
       },
+      { saveFile: requestFileFromForm(formData, store) },
     );
   });
 }

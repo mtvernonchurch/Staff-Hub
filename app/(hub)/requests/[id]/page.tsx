@@ -9,6 +9,7 @@ import { namesMatch } from "@/lib/domain/people";
 import { allowedRequestStatuses, isCalendarRequest, isMaintenanceRequest, isSocialRequest, isSupplyOrder, routedNeed } from "@/lib/domain/permissions";
 import { requireStaff } from "@/lib/session";
 import { SubmitButton } from "@/components/submit-button";
+import { RequestFile } from "@/components/request-file";
 
 export const metadata = { title: "Request" };
 
@@ -51,6 +52,7 @@ export default async function RequestPage({
         <p className="prose">{request.details}</p>
         {routed ? null : <p><strong>What&apos;s needed. </strong>{request.needed}</p>}
         {request.link ? <p><OutLink href={request.link}>{supplies ? "Where to buy it" : maintenance ? "Photo" : social ? "Graphic or photo" : "Reference link"}</OutLink></p> : null}
+        {request.file ? <RequestFile link={request.file} /> : null}
         {request.draftLink ? <p><OutLink href={request.draftLink}>Draft</OutLink></p> : null}
         {options.length > 0 ? (
           <form action={updateRequestAction} className="stack-form">

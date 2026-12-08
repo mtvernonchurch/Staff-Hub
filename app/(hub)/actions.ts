@@ -27,6 +27,7 @@ import {
   updateRequest,
 } from "@/lib/services/hub";
 import { announcementFromForm } from "@/lib/graphics/announcement-form";
+import { requestFileFromForm } from "@/lib/graphics/request-file";
 
 function field(formData: FormData, name: string): string {
   return String(formData.get(name) ?? "");
@@ -187,6 +188,7 @@ export async function createRequestAction(formData: FormData) {
         link: field(formData, "link"),
         channels: formData.getAll("channels").map(String),
       },
+      { saveFile: requestFileFromForm(formData, store) },
     );
   });
 }
