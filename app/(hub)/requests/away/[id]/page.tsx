@@ -7,6 +7,8 @@ import { awayWaitingOn, decidesAway } from "@/lib/domain/desk";
 import { requireStaff } from "@/lib/session";
 import { awayApprover } from "@/lib/services/desk";
 import { SubmitButton } from "@/components/submit-button";
+import { RequestFiles } from "@/components/request-files";
+import { canChangeFiles } from "@/lib/domain/request-files";
 
 export const metadata = { title: "Time away" };
 
@@ -42,6 +44,13 @@ export default async function TimeAwayPage({
         {request.notes ? <p className="prose">{request.notes}</p> : null}
         <p><strong>Status. </strong>{request.status}{request.status === "Pending" ? ` · waiting on ${awayWaitingOn(request, approver)}` : ""}</p>
         {request.status === "Approved" ? <p className="hint">It&apos;s on the <Link href="/this-week">Calendar</Link> for the staff to see.</p> : null}
+        <RequestFiles
+          cell={request.file}
+          kind="away"
+          id={request.id}
+          returnTo={`/requests/away/${request.id}`}
+          canChange={canChangeFiles(staff, { requestedBy: request.requestedBy, assignedTo: approver })}
+        />
         {decides && request.status === "Pending" ? (
           <div className="button-row">
             <form action={decideTimeAwayAction}>

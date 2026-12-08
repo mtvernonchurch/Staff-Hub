@@ -124,7 +124,7 @@ export const COLUMNS = {
     "Updated",
     "File",
   ],
-  timeAway: ["Away ID", "Requested By", "Type", "Start", "End", "Half Day", "Notes", "Coverage", "Status", "Created", "Updated"],
+  timeAway: ["Away ID", "Requested By", "Type", "Start", "End", "Half Day", "Notes", "Coverage", "Status", "Created", "Updated", "File"],
   workStatuses: ["Status ID", "Date", "Staff", "Place", "Note"],
   notificationPrefs: ["Staff Email", "Email", "Push", "Digest", "Updated"],
   pushSubscriptions: ["Subscription ID", "Staff Email", "Endpoint", "P256dh", "Auth", "Device", "Created"],

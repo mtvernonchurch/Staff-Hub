@@ -8,6 +8,8 @@ import { HubError } from "@/lib/hub-error";
 import { acknowledgeStaffPin, createStaffPin, deleteStaffPin, updateStaffPin } from "@/lib/services/pins";
 import { createCalendarRequest, createMaintenanceRequest, createSocialRequest } from "@/lib/services/hub";
 import { requestFileFromForm } from "@/lib/graphics/request-file";
+import { isFileKind } from "@/lib/domain/request-files";
+import { addRequestFile, removeRequestFile } from "@/lib/services/request-files";
 import {
   createGraphicsRequest,
   createTimeAway,
@@ -245,6 +247,7 @@ export async function createTimeAwayAction(formData: FormData) {
         notes: field(formData, "notes"),
         coverage: field(formData, "coverage"),
       },
+      { saveFile: requestFileFromForm(formData, store) },
     );
   });
 }
@@ -263,5 +266,25 @@ export async function setWorkStatusAction(formData: FormData) {
   await run(returnTo, "Saved where you're working today.", async () => {
     const { staff, store } = await requireStaff();
     await setWorkStatus({ store, actor: staff }, { place: field(formData, "place"), note: field(formData, "note") });
+  });
+}
+
+export async function addRequestFileAction(formData: FormData) {
+  const returnTo = safeReturnTo(formData.get("returnTo"), "/requests");
+  await run(returnTo, "File added.", async () => {
+    const { staff, store } = await requireStaff();
+    const kind = field(formData, "kind");
+    if (!isFileKind(kind)) throw new HubError("That request can't take files.");
+    await addRequestFile({ store, actor: staff }, kind, field(formData, "id"), requestFileFromForm(formData, store));
+  });
+}
+
+export async function removeRequestFileAction(formData: FormData) {
+  const returnTo = safeReturnTo(formData.get("returnTo"), "/requests");
+  await run(returnTo, "File removed.", async () => {
+    const { staff, store } = await requireStaff();
+    const kind = field(formData, "kind");
+    if (!isFileKind(kind)) throw new HubError("That request can't take files.");
+    await removeRequestFile({ store, actor: staff }, kind, field(formData, "id"), field(formData, "link"));
   });
 }
