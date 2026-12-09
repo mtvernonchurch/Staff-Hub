@@ -50,11 +50,12 @@ ${paragraphs}
 }
 
 /** An RFC 2822 message, base64url-encoded the way the Gmail API wants it. */
-export function buildRawEmail(input: { from: string; fromName: string; to: string; subject: string; text: string; html: string }): string {
+export function buildRawEmail(input: { from: string; fromName: string; to: string; subject: string; text: string; html: string; replyTo?: string }): string {
   const boundary = `mvhub_${Math.random().toString(36).slice(2)}`;
   const lines = [
     `From: ${encodeHeader(input.fromName)} <${oneLine(input.from)}>`,
     `To: <${oneLine(input.to)}>`,
+    ...(input.replyTo ? [`Reply-To: <${oneLine(input.replyTo)}>`] : []),
     `Subject: ${encodeHeader(input.subject)}`,
     "MIME-Version: 1.0",
     `Content-Type: multipart/alternative; boundary="${boundary}"`,
@@ -89,9 +90,7 @@ function client(): JWT {
  * Sends one email as the church account in NOTIFY_EMAIL_FROM. The service
  * account needs domain-wide delegation for the gmail.send scope only.
  */
-export async function sendEmail(notice: Notice, fetchImpl: typeof fetch = fetch): Promise<void> {
-  const parts = emailParts(notice);
-  const raw = buildRawEmail({ from: emailSender(), fromName: emailSenderName(), to: notice.email, ...parts });
+export async function sendRawEmail(raw: string, fetchImpl: typeof fetch = fetch): Promise<void> {
   const { token } = await client().getAccessToken();
   if (!token) throw new Error("No Gmail access token");
   const response = await fetchImpl(SEND_URL, {
@@ -103,4 +102,10 @@ export async function sendEmail(notice: Notice, fetchImpl: typeof fetch = fetch)
     const detail = (await response.text()).slice(0, 300);
     throw new Error(`Gmail send failed (${response.status}): ${detail}`);
   }
+}
+
+export async function sendEmail(notice: Notice, fetchImpl: typeof fetch = fetch): Promise<void> {
+  const parts = emailParts(notice);
+  const raw = buildRawEmail({ from: emailSender(), fromName: emailSenderName(), to: notice.email, ...parts });
+  await sendRawEmail(raw, fetchImpl);
 }

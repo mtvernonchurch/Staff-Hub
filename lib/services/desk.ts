@@ -21,6 +21,7 @@ import { chicagoToday, formatUsDate, parseSheetDate, sameDay, toSheetDate } from
 import { newId } from "@/lib/domain/ids";
 import { safeHttps } from "@/lib/domain/links";
 import { namesMatch } from "@/lib/domain/people";
+import { graphicsRequestDraft } from "@/lib/domain/graphics-request";
 import { HubError } from "@/lib/hub-error";
 import { announce } from "@/lib/notify";
 
@@ -137,27 +138,51 @@ export async function createGraphicsRequest(
   deps: Deps,
   input: {
     ministry: string;
-    needed: string[];
-    platforms: string[];
+    needed?: string[];
+    platforms?: string[];
     event: string;
     eventDate: string;
     neededBy: string;
     description: string;
     links: string;
+    /** Set by the graphics form. When present, the stricter field checks run. */
+    purpose?: string;
+    name?: string;
+    email?: string;
+    placements?: string[];
+    eventTime?: string;
+    location?: string;
+    wording?: string;
+    notes?: string;
   },
   options: { saveFile?: (label: string) => Promise<string> } = {},
 ): Promise<GraphicsRequest> {
   assertActive(deps.actor);
-  const ministry = input.ministry.trim();
-  if (!ministry) throw new HubError("Choose a ministry.");
+  const full = input.purpose !== undefined ? graphicsRequestDraft({
+    name: input.name ?? deps.actor.name,
+    email: input.email ?? deps.actor.email,
+    ministry: input.ministry,
+    event: input.event,
+    purpose: input.purpose,
+    eventDate: input.eventDate,
+    eventTime: input.eventTime ?? "",
+    location: input.location ?? "",
+    placements: input.placements ?? [],
+    wording: input.wording ?? input.description,
+    neededBy: input.neededBy,
+    links: input.links,
+    notes: input.notes ?? "",
+  }) : null;
+  const ministry = full ? full.ministry : input.ministry.trim();
+  if (!full && !ministry) throw new HubError("Choose a ministry.");
   const ministries = await deps.store.listMinistries();
-  if (ministries.length > 0 && !ministries.some((row) => namesMatch(row.ministry, ministry))) {
+  if (!full && ministries.length > 0 && !ministries.some((row) => namesMatch(row.ministry, ministry))) {
     throw new HubError("Choose a ministry from the list.");
   }
-  const event = limit(input.event, 160, "What it's for");
+  const event = full ? full.event : limit(input.event, 160, "What it's for");
   if (!event) throw new HubError("Say what the graphic is for.");
-  const description = limit(input.description, 2000, "Description");
-  if (!description) throw new HubError("Add the copy or a description of what you need.");
+  const description = full ? full.wording : limit(input.description, 2000, "Description");
+  if (!description && !full) throw new HubError("Add the copy or a description of what you need.");
   const configured = await graphicsOwner(deps);
   let assignedTo = "";
   if (configured) {
@@ -166,15 +191,19 @@ export async function createGraphicsRequest(
   }
   const row: GraphicsRequest = {
     id: newId("gfx"),
-    requestedBy: deps.actor.name,
+    requestedBy: full ? full.name : deps.actor.name,
+    requesterEmail: full ? full.email : deps.actor.email,
     ministry,
-    needed: picked(input.needed, GRAPHICS_NEEDS, "thing you need"),
-    platforms: picked(input.platforms, GRAPHICS_PLATFORMS, "platform"),
+    needed: full ? full.purpose : picked(input.needed ?? [], GRAPHICS_NEEDS, "thing you need"),
+    platforms: full ? full.placements : picked(input.platforms ?? [], GRAPHICS_PLATFORMS, "platform"),
     event,
-    // Either date can be left blank: not every graphic is for an event, and some have no deadline.
-    eventDate: input.eventDate.trim() ? toSheetDate(input.eventDate) : "",
-    neededBy: input.neededBy.trim() ? toSheetDate(input.neededBy) : "",
+    // Either date can be left blank on the older form. The new form requires a deadline.
+    eventDate: full ? full.eventDate : input.eventDate.trim() ? toSheetDate(input.eventDate) : "",
+    eventTime: full ? full.eventTime : "",
+    location: full ? full.location : "",
+    neededBy: full ? full.neededBy : input.neededBy.trim() ? toSheetDate(input.neededBy) : "",
     description,
+    notes: full ? full.notes : "",
     links: httpsList(input.links),
     status: "New",
     assignedTo,

@@ -45,9 +45,13 @@ export default async function GraphicsRequestPage({
           <span>Needed {formatFriendly(request.neededBy)}</span>
           <span>{request.assignedTo ? `Assigned to ${request.assignedTo}` : "Not assigned"}</span>
         </p>
-        <p><strong>What&apos;s needed. </strong>{request.needed}</p>
-        <p><strong>Platforms. </strong>{request.platforms}</p>
+        <p><strong>What it&apos;s for. </strong>{request.needed}</p>
+        <p><strong>Where it will be used. </strong>{request.platforms}</p>
+        {request.eventTime ? <p><strong>Time. </strong>{request.eventTime}</p> : null}
+        {request.location ? <p><strong>Location. </strong>{request.location}</p> : null}
+        {request.requesterEmail ? <p><strong>Email. </strong>{request.requesterEmail}</p> : null}
         <p className="prose">{request.description}</p>
+        {request.notes ? <p className="note">{request.notes}</p> : null}
         {splitList(request.links).map((link) => <p key={link}><OutLink href={link}>{link}</OutLink></p>)}
         <RequestFiles cell={request.file} kind="graphics" id={request.id} returnTo={`/requests/graphics/${request.id}`} canChange={canChangeFiles(staff, request)} />
         {canUpdate ? (

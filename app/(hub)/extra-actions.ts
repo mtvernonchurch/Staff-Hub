@@ -28,6 +28,7 @@ import {
   updateGraphicsRequest,
 } from "@/lib/services/desk";
 import { timeOffCalendar } from "@/lib/google/time-off-calendar";
+import { deliverGraphicsRequest } from "@/lib/graphics/deliver";
 
 function field(formData: FormData, name: string): string {
   return String(formData.get(name) ?? "");
@@ -208,24 +209,41 @@ export async function createSocialRequestAction(formData: FormData) {
 }
 
 export async function createGraphicsRequestAction(formData: FormData) {
-  const returnTo = safeReturnTo(formData.get("returnTo"), "/requests");
-  await run(returnTo, "Graphics request sent.", async () => {
+  const returnTo = safeReturnTo(formData.get("returnTo"), "/requests?new=graphics");
+  let id = "";
+  let email = "preview";
+  try {
     const { staff, store } = await requireStaff();
-    await createGraphicsRequest(
+    const row = await createGraphicsRequest(
       { store, actor: staff },
       {
         ministry: field(formData, "ministry"),
-        needed: fields(formData, "needed"),
-        platforms: fields(formData, "platforms"),
         event: field(formData, "event"),
         eventDate: field(formData, "eventDate"),
         neededBy: field(formData, "neededBy"),
-        description: field(formData, "description"),
+        description: field(formData, "wording"),
         links: field(formData, "links"),
+        purpose: field(formData, "purpose"),
+        name: field(formData, "name"),
+        email: field(formData, "email"),
+        placements: fields(formData, "placements"),
+        eventTime: field(formData, "eventTime"),
+        location: field(formData, "location"),
+        wording: field(formData, "wording"),
+        notes: field(formData, "notes"),
       },
       { saveFile: requestFileFromForm(formData, store) },
     );
-  });
+    id = row.id;
+    const delivery = await deliverGraphicsRequest(row);
+    email = delivery.failed ? "failed" : delivery.sent ? "sent" : "preview";
+  } catch (error) {
+    if (isFrameworkError(error)) throw error;
+    const message = error instanceof HubError ? error.message : "Something went wrong. Please try again.";
+    if (!(error instanceof HubError)) console.error(error instanceof Error ? error.message : error);
+    redirect(withQuery(returnTo, "error", message));
+  }
+  redirect(`/requests/graphics/thanks?id=${encodeURIComponent(id)}&email=${email}`);
 }
 
 export async function updateGraphicsRequestAction(formData: FormData) {

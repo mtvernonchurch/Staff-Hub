@@ -98,13 +98,20 @@ export type HubSetting = {
 export type GraphicsRequest = {
   id: string;
   requestedBy: string;
+  /** The address to reply to. Older rows may not have it. */
+  requesterEmail?: string;
   ministry: string;
   needed: string;
   platforms: string;
   event: string;
   eventDate: string;
+  /** Older rows may not have a time or a place. */
+  eventTime?: string;
+  location?: string;
   neededBy: string;
   description: string;
+  /** Extra notes, separate from the exact wording. */
+  notes?: string;
   links: string;
   status: string;
   assignedTo: string;

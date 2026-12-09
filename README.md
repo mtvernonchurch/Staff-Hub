@@ -334,6 +334,8 @@ Email goes out from one church Google account, such as a `staffhub@mtvernon.chur
 
 That scope only lets the hub send mail. It cannot read anyone's inbox. Sample mode never sends real email; it lists alerts under **Recent alerts** on the Alerts page instead.
 
+A graphics request also emails one inbox when `GRAPHICS_REQUEST_TO` is set and `DATA_MODE=sheets`. Use the communications address you want, such as the church comms mailbox. The same Gmail sender (`NOTIFY_EMAIL_FROM`) sends it, and Reply-To is the person who filled out the form. If that variable is blank, or the site is in sample mode, the request is still saved and the confirmation page shows the email that would have been sent. Files over 4 MB are not attached; paste a Drive link instead. Finished files are shared from the Staff Hub Graphics folder.
+
 ### Phone alerts
 
 1. On your computer, in this folder, run `npx web-push generate-vapid-keys`.
