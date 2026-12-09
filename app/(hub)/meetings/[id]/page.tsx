@@ -55,6 +55,12 @@ export default async function MeetingPage({
       />
       <Flash error={query.error} notice={query.notice} />
       <p className="hint"><Link href="/meetings">All meetings</Link></p>
+      {meetingLabel(meeting, today) === "Today" ? (
+        <p className="banner banner-ok">
+          This meeting is today.{" "}
+          <Link href="/meeting">{admin ? "Open Meeting mode" : "Follow along live"}</Link> to see the notes as they&apos;re taken.
+        </p>
+      ) : null}
       <div className="stack">
         <Section title="Attendees" section="attendees" value={meeting.attendees} canEdit={admin} meetingId={meeting.id} returnTo={returnTo} rows={3} />
         <div className="button-row">

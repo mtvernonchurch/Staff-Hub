@@ -35,11 +35,13 @@ export default async function MeetingsPage({
         lede="Prayer, wins, the week ahead, ministry updates, and the decisions that become tasks."
       />
       <Flash error={query.error} notice={query.notice} />
-      {isAdmin(staff) ? (
-        <p className="button-row" style={{ marginBottom: 16 }}>
+      <p className="button-row" style={{ marginBottom: 16 }}>
+        {isAdmin(staff) ? (
           <Link className="btn btn-primary" href="/meeting">Meeting mode</Link>
-        </p>
-      ) : null}
+        ) : monday && monday.status !== "Done" ? (
+          <Link className="btn btn-primary" href="/meeting">Follow along live</Link>
+        ) : null}
+      </p>
       <section className="card tone-meeting">
         <Heading icon={CalendarDays}>This Monday</Heading>
         <p className="hint">{formatFriendly(mondayLabel)}</p>
