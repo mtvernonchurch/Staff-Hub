@@ -37,7 +37,11 @@ export const GRAPHICS_PLATFORMS = ["Facebook", "Instagram", "TikTok", "YouTube",
 export const GRAPHICS_STATUSES = ["New", "In progress", "Ready for review", "Done"] as const;
 
 export const AWAY_KINDS = ["PTO/vacation", "Sick", "Personal", "Conference/training", "Other"] as const;
-export const AWAY_STATUSES = ["Pending", "Approved", "Denied"] as const;
+/** "Needs changes" means the approver sent it back with a note; the person who asked updates it and sends it again. */
+export const AWAY_STATUSES = ["Pending", "Needs changes", "Approved", "Denied"] as const;
+
+/** Hub Settings key for the Google Calendar that approved time away goes on (the Staff Time Off calendar). */
+export const TIME_OFF_CALENDAR_SETTING = "Time Off Calendar";
 
 export const WORK_PLACES = ["In office", "Working from home", "Out", "Off-site/visiting"] as const;
 

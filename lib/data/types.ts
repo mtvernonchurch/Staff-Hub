@@ -130,6 +130,10 @@ export type TimeAway = {
   updated?: string;
   /** Drive links to files added to the request, one per line. */
   file?: string;
+  /** The approver's note when they send it back. */
+  approverNote?: string;
+  /** The Google Calendar event id once it's on the Staff Time Off calendar. */
+  calendarEvent?: string;
 };
 
 export type WorkStatus = {

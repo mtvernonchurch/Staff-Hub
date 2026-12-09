@@ -279,7 +279,11 @@ The general, graphics, social media, and office supply forms have a **No specifi
 
 ## Time away approval
 
-Time away goes to the person named in Hub Settings as **Time Away Approver** (set it on the Requests page as an admin). Only they get the alert, see it under **Needs you**, and can approve or deny it. Nobody approves their own time away: when the approver asks for time off, any other admin decides. With no approver set, any admin other than the person asking decides. Once approved, it shows on the **Calendar**: under This Week as "Out this week", and on each day in This Month. The calendar shows who is out and who is covering, not the kind of time away.
+Time away goes to the person named in Hub Settings as **Time Away Approver** (set it on the Requests page as an admin). Only they get the alert, see it under **Needs you**, and can decide it. Nobody approves their own time away: when the approver asks for time off, any other admin decides. With no approver set, any admin other than the person asking decides. Once approved, it shows on the **Calendar**: under This Week as "Out this week", and on each day in This Month. The calendar shows who is out and who is covering, not the kind of time away.
+
+The approver has three choices on the request: **Approve**, **Send back with note** (a question or a change, such as "Who's covering Sunday?"), or **Deny instead**. A note sets the status to **Needs changes**: the request moves to the asker's **Needs you** list with the note, they can change the dates, type, coverage or notes and tap **Send back for approval**, and it returns to the approver as Pending. Both sides get an alert at each step.
+
+Approved time away is also added to the **Staff Time Off** Google calendar as an all-day event: "Name is out" (plus "half day"), with who's covering and a link back to the request, but not the kind of time away. The calendar comes from Hub Settings **Time Off Calendar** (its calendar id), and the event id is saved in the Time Away **Calendar Event** column. For the hub to add events, the Google Calendar API must be on in the mv-staff-hub Google Cloud project, and the Staff Time Off calendar must be shared with `staff-hub-sheets@mv-staff-hub.iam.gserviceaccount.com` with "Make changes to events". If Google refuses, the approval still stands. The notice says what to fix, and the approver or an admin can tap **Add to Google Calendar** on the request to try again (this also works for time away approved before this was set up).
 
 ## Calendar requests
 

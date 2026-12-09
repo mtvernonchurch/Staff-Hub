@@ -212,12 +212,10 @@ export async function updateGraphicsRequest(
   if (Object.keys(next).length > 0) await announce(deps, { type: "graphics.updated", before: existing, after: { ...existing, ...next } });
 }
 
-export async function createTimeAway(
-  deps: Deps,
-  input: { kind: string; start: string; end: string; halfDay: boolean; notes: string; coverage: string },
-  options: { saveFile?: (label: string) => Promise<string> } = {},
-): Promise<TimeAway> {
-  assertActive(deps.actor);
+type AwayInput = { kind: string; start: string; end: string; halfDay: boolean; notes: string; coverage: string };
+
+/** Checks the time away form and gives back the fields to save. */
+async function awayFields(deps: Deps, input: AwayInput) {
   if (!(AWAY_KINDS as readonly string[]).includes(input.kind)) throw new HubError("Choose a type of time away.");
   const start = toSheetDate(input.start);
   const end = input.halfDay ? start : toSheetDate(input.end);
@@ -228,15 +226,20 @@ export async function createTimeAway(
   }
   let coverage = input.coverage.trim();
   if (coverage) coverage = await activeOwner(deps, coverage);
+  return { kind: input.kind, start, end, halfDay: input.halfDay, notes: limit(input.notes, 1000, "Notes"), coverage };
+}
+
+export async function createTimeAway(
+  deps: Deps,
+  input: AwayInput,
+  options: { saveFile?: (label: string) => Promise<string> } = {},
+): Promise<TimeAway> {
+  assertActive(deps.actor);
+  const fields = await awayFields(deps, input);
   const row: TimeAway = {
     id: newId("away"),
     requestedBy: deps.actor.name,
-    kind: input.kind,
-    start,
-    end,
-    halfDay: input.halfDay,
-    notes: limit(input.notes, 1000, "Notes"),
-    coverage,
+    ...fields,
     status: "Pending",
     created: day(deps),
     updated: day(deps),
@@ -248,20 +251,91 @@ export async function createTimeAway(
   return row;
 }
 
-export async function decideTimeAway(deps: Deps, id: string, status: string): Promise<void> {
-  assertActive(deps.actor);
-  if (status !== "Approved" && status !== "Denied") throw new HubError("Approve or deny the request.");
+async function findAway(deps: Deps, id: string): Promise<TimeAway> {
   const existing = (await deps.store.listTimeAway()).find((row) => row.id === id);
   if (!existing) throw new HubError("That time away request is no longer on the list.");
+  return existing;
+}
+
+async function assertDecides(deps: Deps, existing: TimeAway): Promise<string> {
   const approver = await awayApprover(deps);
   if (!decidesAway(deps.actor, existing, approver)) {
     throw new HubError(namesMatch(deps.actor.name, existing.requestedBy)
       ? "Someone else approves your own time away."
       : `This request goes to ${awayWaitingOn(existing, approver)} to approve.`);
   }
-  if (existing.status !== "Pending") throw new HubError("This request has already been decided.");
+  return approver;
+}
+
+/** What happened with the Google calendar when time away was approved. */
+export type CalendarResult = { added: boolean; problem?: string };
+
+/**
+ * Puts approved time away on the Staff Time Off calendar and saves the event id.
+ * A calendar problem never undoes the approval: it is reported so it can be retried.
+ */
+async function addToCalendar(deps: Deps, row: TimeAway): Promise<CalendarResult> {
+  if (!deps.calendar) return { added: false };
+  try {
+    const calendarEvent = await deps.calendar.addTimeOff(row);
+    await deps.store.updateTimeAway(row.id, { calendarEvent });
+    return { added: true };
+  } catch (error) {
+    if (!(error instanceof HubError)) console.error(error instanceof Error ? error.message : error);
+    return { added: false, problem: error instanceof HubError ? error.message : "Google Calendar didn't respond. Try again in a minute." };
+  }
+}
+
+export async function decideTimeAway(deps: Deps, id: string, status: string): Promise<CalendarResult> {
+  assertActive(deps.actor);
+  if (status !== "Approved" && status !== "Denied") throw new HubError("Approve or deny the request.");
+  const existing = await findAway(deps, id);
+  await assertDecides(deps, existing);
+  if (existing.status !== "Pending") {
+    throw new HubError(existing.status === "Needs changes"
+      ? `This went back to ${existing.requestedBy} with your note. It comes back to you once they send it again.`
+      : "This request has already been decided.");
+  }
   await deps.store.updateTimeAway(id, { status, updated: day(deps) });
-  await announce(deps, { type: "away.decided", away: { ...existing, status } });
+  const decided = { ...existing, status };
+  await announce(deps, { type: "away.decided", away: decided });
+  return status === "Approved" ? addToCalendar(deps, decided) : { added: false };
+}
+
+/** The approver sends time away back to the person who asked, with a note (a question, or different dates). */
+export async function noteTimeAway(deps: Deps, id: string, note: string): Promise<void> {
+  assertActive(deps.actor);
+  const existing = await findAway(deps, id);
+  await assertDecides(deps, existing);
+  if (existing.status !== "Pending") throw new HubError("Only a request waiting on you can be sent back with a note.");
+  const approverNote = limit(note, 1000, "Note");
+  if (!approverNote) throw new HubError("Write a note to send back.");
+  await deps.store.updateTimeAway(id, { status: "Needs changes", approverNote, updated: day(deps) });
+  await announce(deps, { type: "away.noted", away: { ...existing, status: "Needs changes", approverNote }, from: deps.actor.name });
+}
+
+/** The person who asked updates time away that came back with a note, and sends it to be approved again. */
+export async function resendTimeAway(deps: Deps, id: string, input: AwayInput): Promise<void> {
+  assertActive(deps.actor);
+  const existing = await findAway(deps, id);
+  if (!namesMatch(deps.actor.name, existing.requestedBy)) throw new HubError("Only the person who asked can update this request.");
+  if (existing.status !== "Needs changes") throw new HubError("This request isn't waiting on changes from you.");
+  const fields = await awayFields(deps, input);
+  await deps.store.updateTimeAway(id, { ...fields, status: "Pending", updated: day(deps) });
+  await announce(deps, { type: "away.resent", away: { ...existing, ...fields, status: "Pending" }, approver: await awayApprover(deps) });
+}
+
+/** Tries the Staff Time Off calendar again for approved time away that isn't on it yet. */
+export async function addTimeAwayToCalendar(deps: Deps, id: string): Promise<CalendarResult> {
+  assertActive(deps.actor);
+  const existing = await findAway(deps, id);
+  const approver = await awayApprover(deps);
+  if (!decidesAway(deps.actor, existing, approver) && !isAdmin(deps.actor)) {
+    throw new HubError("Only the approver or an admin can add this to the calendar.");
+  }
+  if (existing.status !== "Approved") throw new HubError("Only approved time away goes on the calendar.");
+  if (existing.calendarEvent) return { added: true };
+  return addToCalendar(deps, existing);
 }
 
 export async function setWorkStatus(deps: Deps, input: { place: string; note: string }): Promise<WorkStatus> {

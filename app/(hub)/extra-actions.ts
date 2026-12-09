@@ -13,7 +13,11 @@ import { addRequestFile, removeRequestFile } from "@/lib/services/request-files"
 import {
   createGraphicsRequest,
   createTimeAway,
+  addTimeAwayToCalendar,
   decideTimeAway,
+  noteTimeAway,
+  resendTimeAway,
+  type CalendarResult,
   setAwayApprover,
   setCalendarOwner,
   setGraphicsOwner,
@@ -23,6 +27,7 @@ import {
   setWorkStatus,
   updateGraphicsRequest,
 } from "@/lib/services/desk";
+import { timeOffCalendar } from "@/lib/google/time-off-calendar";
 
 function field(formData: FormData, name: string): string {
   return String(formData.get(name) ?? "");
@@ -32,9 +37,10 @@ function fields(formData: FormData, name: string): string[] {
   return formData.getAll(name).map((value) => String(value));
 }
 
-async function run(returnTo: string, notice: string, work: () => Promise<void>) {
+/** Runs a form's work, then goes back with its notice (the work can give back a different one) or the error. */
+async function run(returnTo: string, notice: string, work: () => Promise<void | string>) {
   try {
-    await work();
+    notice = (await work()) || notice;
   } catch (error) {
     if (isFrameworkError(error)) throw error;
     const message = error instanceof HubError ? error.message : "Something went wrong. Please try again.";
@@ -252,12 +258,50 @@ export async function createTimeAwayAction(formData: FormData) {
   });
 }
 
+function calendarNotice(lead: string, result: CalendarResult): string {
+  if (result.added) return `${lead} It's on the Staff Time Off calendar.`;
+  return result.problem ? `${lead} It isn't on the Staff Time Off calendar yet: ${result.problem}` : lead;
+}
+
 export async function decideTimeAwayAction(formData: FormData) {
   const returnTo = safeReturnTo(formData.get("returnTo"), "/requests");
   const status = field(formData, "status");
   await run(returnTo, status === "Approved" ? "Approved." : "Denied.", async () => {
     const { staff, store } = await requireStaff();
-    await decideTimeAway({ store, actor: staff }, field(formData, "id"), status);
+    const result = await decideTimeAway({ store, actor: staff, calendar: timeOffCalendar(store) }, field(formData, "id"), status);
+    return status === "Approved" ? calendarNotice("Approved.", result) : undefined;
+  });
+}
+
+export async function noteTimeAwayAction(formData: FormData) {
+  const returnTo = safeReturnTo(formData.get("returnTo"), "/requests");
+  await run(returnTo, "Sent back with your note.", async () => {
+    const { staff, store } = await requireStaff();
+    await noteTimeAway({ store, actor: staff }, field(formData, "id"), field(formData, "note"));
+  });
+}
+
+export async function resendTimeAwayAction(formData: FormData) {
+  const returnTo = safeReturnTo(formData.get("returnTo"), "/requests");
+  await run(returnTo, "Sent back for approval.", async () => {
+    const { staff, store } = await requireStaff();
+    await resendTimeAway({ store, actor: staff }, field(formData, "id"), {
+      kind: field(formData, "kind"),
+      start: field(formData, "start"),
+      end: field(formData, "end"),
+      halfDay: formData.get("halfDay") === "yes",
+      notes: field(formData, "notes"),
+      coverage: field(formData, "coverage"),
+    });
+  });
+}
+
+export async function addTimeAwayToCalendarAction(formData: FormData) {
+  const returnTo = safeReturnTo(formData.get("returnTo"), "/requests");
+  await run(returnTo, "Added to the Staff Time Off calendar.", async () => {
+    const { staff, store } = await requireStaff();
+    const result = await addTimeAwayToCalendar({ store, actor: staff, calendar: timeOffCalendar(store) }, field(formData, "id"));
+    if (!result.added) throw new HubError(result.problem ?? "It couldn't be added to the calendar.");
   });
 }
 

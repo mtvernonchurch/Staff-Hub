@@ -126,14 +126,18 @@ export function deskRows(
       href: `/requests/away/${row.id}`,
       status: row.status,
       requestedBy: row.requestedBy,
-      handler: row.status === "Pending" ? `Waiting on ${awayWaitingOn(row, approver)}` : "",
+      handler:
+        row.status === "Pending" ? `Waiting on ${awayWaitingOn(row, approver)}`
+        : row.status === "Needs changes" ? `Waiting on ${row.requestedBy}` : "",
       when: `${formatFriendly(row.start)}${row.end && row.end !== row.start ? `–${formatFriendly(row.end)}` : ""}`,
       updated: row.updated || row.created,
       shortNotice: false,
       hasFile: Boolean(row.file),
-      // Time away stays on the list until it is decided.
-      finished: row.status !== "Pending",
-      waitingOn: (person: StaffMember) => row.status === "Pending" && decidesAway(person, row, approver),
+      // Time away stays on the list until it is decided. Sent back with a note, it waits on the person who asked.
+      finished: row.status !== "Pending" && row.status !== "Needs changes",
+      waitingOn: (person: StaffMember) =>
+        row.status === "Pending" ? decidesAway(person, row, approver)
+        : row.status === "Needs changes" && namesMatch(person.name, row.requestedBy),
     })),
   ];
   return rows.sort((a, b) => (parseSheetDate(b.updated)?.getTime() ?? 0) - (parseSheetDate(a.updated)?.getTime() ?? 0));
@@ -151,6 +155,7 @@ export function statusTone(status: string): "new" | "working" | "review" | "chan
     case "Pending":
       return "review";
     case "Changes requested":
+    case "Needs changes":
       return "changes";
     case "Approved":
     case "Done":

@@ -1,3 +1,4 @@
+import type { TimeOffCalendar } from "@/lib/domain/time-off-calendar";
 import type { StaffChatNotifier } from "@/lib/chat/notifier";
 import { createStaffChat } from "@/lib/chat/notifier";
 import type {
@@ -46,6 +47,8 @@ export type Deps = {
   chat?: StaffChatNotifier;
   /** Tests pass this to see which alerts fired. The hub sends real ones. */
   notify?: Notify;
+  /** Where approved time away goes on Google Calendar. Left out, nothing is added. */
+  calendar?: TimeOffCalendar;
   today?: Date;
 };
 
