@@ -54,7 +54,7 @@ If an earlier import is stuck, open the project → **Settings** → **Build and
 | Home | A greeting with the date and a Make a request button; three numbers (requests that need you, your open tasks, events today); **Needs you** when a request is waiting on you; the pinned note; your tasks as a checklist (tap the box to mark one done); Coming up (the next 7 days, each event with a date block and its room); this week's announcements; then, under More for you, Planning Center attendance, workflows, and ministry budgets |
 | Calendar | This week (Monday–Sunday events, who is out, and announcements), this month (Planning Center events with their rooms, Groups meetings, and approved time away; choose a day to see everything that day), and the Communications Calendar |
 | Meetings | The Meetings tab. This Monday (always the coming Monday's date), then later and past meetings, each meeting's notes, and, for admins, Meeting mode. A past meeting is labeled Past, never Upcoming |
-| Meeting mode | Admins only, opened from the Meetings tab. Live entry during Monday's 1:00 PM staff meeting, including announcement channels and the Communications Calendar |
+| Meeting mode | Admins enter Monday's 1:00 PM staff meeting live, including announcement channels and the Communications Calendar. Text boxes (Speaker, Host, Prayer, Celebrations, Notes) save as you type. Everyone else on staff opens the same page (Meetings, **Follow along live**) as a read-only view that updates on its own every few seconds |
 | Tasks | The one shared list (the **Action Items** tab), with the requests waiting on you underneath. Filter mine or everyone's. Add, update, and mark done |
 | Sunday checklist | The areas copied from the checklist template for a meeting |
 | Announcements | What the church or the staff need to hear |
@@ -254,6 +254,12 @@ Requests you sent that someone else is working on show under **Sent by you** unt
 Anyone can order office supplies from **Requests → Make a request → Office supplies**. The order goes to the person named in Hub Settings as **Office Supplies Owner** (set it on the Requests page as an admin). That person gets an alert, sees the order under **Needs you**, and moves it to **Ordered** and then **Done**; the person who asked hears about each step. Supply orders live on the Requests tab with `Office supplies` in the Needed column. If no owner is set, orders go to every admin.
 
 ## Announcements
+
+### Following the staff meeting live
+
+While an admin runs Meeting mode, the rest of the staff can tap **Follow along live** on the Meetings tab (or the link on today's meeting) to watch the notes as they're taken. Their page shows announcements, speaker and host, tasks, care notes, prayer, celebrations and notes. It checks for changes every 8 seconds while it's open and stops once the meeting is finished. Meeting mode's text boxes save after a short pause in typing and when you leave the box, so there's no Save button to forget.
+
+To stay well inside Google's limit on sheet reads, followers share one copy of the meeting that's read from the sheet at most every 5 seconds and refreshed right away whenever Meeting mode saves. The staff list used to sign followers in is kept for a minute.
 
 Each week (one Monday staff meeting) has spots: **2 on stage** (Platform), **3 in the newsletter** (The Weekly), and **4 on social**. Add them in Meeting mode or on the Announcements page. Each one has a title, a date (or none), who it's for (Church-wide or a ministry), a description, an optional graphic, and the channels last. A channel with no spots left can't be picked, and the hub refuses a full channel if someone tries anyway. An announcement on more than one channel shows in full once, and by its title in the other channels.
 

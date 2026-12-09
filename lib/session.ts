@@ -27,6 +27,23 @@ export async function requireStaff(): Promise<{ staff: StaffMember; store: HubSt
   return { staff: person, store };
 }
 
+/**
+ * Signs in someone following the staff meeting live. Same rules as requireStaff,
+ * but it checks a staff list kept for a minute, because followers check in often.
+ */
+export async function requireStaffFollower(): Promise<StaffMember> {
+  const problem = securityProblem();
+  if (problem) throw new HubError(problem);
+  const session = await auth();
+  const email = session?.user?.email;
+  if (!email) throw new HubError("Sign in to follow the meeting.");
+  const { cachedStaffList } = await import("@/lib/meeting/live");
+  const person = (await cachedStaffList()).find((row) => normalizeEmail(row.email) === normalizeEmail(email)) ?? null;
+  const decision = accessDecision({ email, domain: allowedDomain(), staff: person, provider: "preview" });
+  if (!decision.ok || !person) throw new HubError("Only staff can follow the meeting.");
+  return person;
+}
+
 export function showPreviewSwitcher(): boolean {
   return previewSignInAllowed();
 }

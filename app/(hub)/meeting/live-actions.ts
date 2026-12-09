@@ -1,6 +1,8 @@
 "use server";
 
+import { revalidateTag } from "next/cache";
 import { isAdmin } from "@/lib/domain/access";
+import { LIVE_MEETING_TAG } from "@/lib/meeting/live";
 import { isFrameworkError } from "@/lib/framework";
 import { HubError } from "@/lib/hub-error";
 import { requireStaff } from "@/lib/session";
@@ -27,7 +29,10 @@ async function asAdmin<T>(work: (deps: { store: Awaited<ReturnType<typeof requir
   try {
     const { staff, store } = await requireStaff();
     if (!isAdmin(staff)) return { ok: false, error: "Only an admin can run the staff meeting." };
-    return { ok: true, data: await work({ store, actor: staff }) };
+    const data = await work({ store, actor: staff });
+    // Staff following along get the change on their next check, not a few seconds later.
+    revalidateTag(LIVE_MEETING_TAG, { expire: 0 });
+    return { ok: true, data };
   } catch (error) {
     if (isFrameworkError(error)) throw error;
     const message = error instanceof HubError ? error.message : "Something went wrong. Please try again.";

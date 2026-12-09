@@ -17,6 +17,7 @@ import {
   saveMeetingText,
 } from "@/app/(hub)/meeting/live-actions";
 import { CalendarCheckBoard } from "@/components/calendar-check";
+import { AutoSaveText } from "@/components/auto-save-text";
 import type { ActionItem, Announcement, CalendarCheck, CalendarEvent, CareNote, Meeting, Ministry, StaffMember } from "@/lib/data/types";
 import { AnnouncementFields } from "@/components/announcement-fields";
 import { AnnouncementSpots, spotsLeft } from "@/components/announcement-spots";
@@ -46,11 +47,6 @@ export function MeetingMode({
   calendarChecks: CalendarCheck[];
   todayLabel: string;
 }) {
-  const [prayer, setPrayer] = useState(meeting.prayer);
-  const [wins, setWins] = useState(meeting.wins);
-  const [speaker, setSpeaker] = useState(meeting.speaker);
-  const [host, setHost] = useState(meeting.host);
-  const [notes, setNotes] = useState(meeting.notes);
   const [items, setItems] = useState(initialItems);
   const [announcements, setAnnouncements] = useState(initialAnnouncements);
   const [careNotes, setCareNotes] = useState(initialCareNotes);
@@ -80,7 +76,7 @@ export function MeetingMode({
           <Heading icon={ClipboardList}>{meeting.title}</Heading>
           <span>{formatFriendly(meeting.date)} · {meetingLabel({ date: meeting.date, status }, parseSheetDate(todayLabel) ?? new Date())}</span>
         </div>
-        <p className="hint">Monday at 1:00 PM. Enter a row and press Enter. It shows up for the whole staff right away.</p>
+        <p className="hint">Monday at 1:00 PM. Text boxes save as you type. Rows save when you press Enter. The staff can follow along under Meetings, Follow along live.</p>
       </section>
 
       <section className="card">
@@ -148,25 +144,9 @@ export function MeetingMode({
 
       <section className="card">
         <Heading icon={Mic}>Speaker and Host</Heading>
-        <div className="stack-form">
-          <div className="pair-grid">
-            <label className="field">Speaker
-              <textarea name="speaker" rows={3} value={speaker} onChange={(event) => setSpeaker(event.target.value)} />
-            </label>
-            <label className="field">Host
-              <textarea name="host" rows={3} value={host} onChange={(event) => setHost(event.target.value)} />
-            </label>
-          </div>
-          <button
-            className="btn"
-            type="button"
-            onClick={async () => {
-              const result = await saveMeetingText(meeting.id, { speaker, host });
-              remember(result.ok ? "Speaker and host saved." : "", result.ok, result.ok ? undefined : result.error);
-            }}
-          >
-            Save speaker and host
-          </button>
+        <div className="pair-grid">
+          <AutoSaveText label="Speaker" rows={3} initial={meeting.speaker} save={(speaker) => saveMeetingText(meeting.id, { speaker })} onError={(error) => remember("", false, error)} />
+          <AutoSaveText label="Host" rows={3} initial={meeting.host} save={(host) => saveMeetingText(meeting.id, { host })} onError={(error) => remember("", false, error)} />
         </div>
       </section>
 
@@ -315,33 +295,21 @@ export function MeetingMode({
         ))}
       </section>
 
-      <TextBlock
-        title="Prayer"
-        value={prayer}
-        onChange={setPrayer}
-        onSave={async () => {
-          const result = await saveMeetingText(meeting.id, { prayer });
-          remember(result.ok ? "Prayer saved." : "", result.ok, result.ok ? undefined : result.error);
-        }}
-      />
-      <TextBlock
-        title="Celebrations"
-        value={wins}
-        onChange={setWins}
-        onSave={async () => {
-          const result = await saveMeetingText(meeting.id, { wins });
-          remember(result.ok ? "Celebrations saved." : "", result.ok, result.ok ? undefined : result.error);
-        }}
-      />
-      <TextBlock
-        title="Notes"
-        value={notes}
-        onChange={setNotes}
-        onSave={async () => {
-          const result = await saveMeetingText(meeting.id, { notes });
-          remember(result.ok ? "Notes saved." : "", result.ok, result.ok ? undefined : result.error);
-        }}
-      />
+      {([
+        ["Prayer", "prayer", meeting.prayer],
+        ["Celebrations", "wins", meeting.wins],
+        ["Notes", "notes", meeting.notes],
+      ] as const).map(([title, field, initial]) => (
+        <section className="card" key={field}>
+          <h2>{title}</h2>
+          <AutoSaveText
+            label={`${title}, saves as you type`}
+            initial={initial}
+            save={(value) => saveMeetingText(meeting.id, { [field]: value })}
+            onError={(error) => remember("", false, error)}
+          />
+        </section>
+      ))}
 
       <form
         onSubmit={oneAtATime(async () => {
@@ -368,28 +336,6 @@ function MinistryField({ ministries }: { ministries: Ministry[] }) {
         <option key={row.ministry} value={row.ministry}>{row.ministry}</option>
       ))}
     </select>
-  );
-}
-
-function TextBlock({
-  title,
-  value,
-  onChange,
-  onSave,
-}: {
-  title: string;
-  value: string;
-  onChange: (value: string) => void;
-  onSave: () => void;
-}) {
-  return (
-    <section className="card">
-      <h2>{title}</h2>
-      <div className="stack-form">
-        <textarea aria-label={title} rows={4} value={value} onChange={(event) => onChange(event.target.value)} />
-        <button className="btn" type="button" onClick={onSave}>Save {title.toLowerCase()}</button>
-      </div>
-    </section>
   );
 }
 
