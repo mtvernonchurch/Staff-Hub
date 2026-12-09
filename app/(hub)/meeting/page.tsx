@@ -3,15 +3,17 @@ import { ClipboardList } from "lucide-react";
 import { LastSundayCard } from "@/components/recent-attendance";
 import { MeetingMode } from "@/components/meeting-mode";
 import { MeetingLive } from "@/components/meeting-live";
+import { MeetingWhenForm } from "@/components/meeting-when-form";
+import { meetingWhen } from "@/lib/domain/meeting-time";
 import { loadLiveMeeting } from "@/lib/meeting/live";
 import { PageHeader } from "@/components/ui";
 import { isAdmin } from "@/lib/domain/access";
 import { sheetCalendarSource } from "@/lib/calendar/source";
-import { chicagoToday, formatFriendly, formatUsDate } from "@/lib/domain/dates";
+import { chicagoToday, formatUsDate } from "@/lib/domain/dates";
 import { isFrameworkError } from "@/lib/framework";
 import { HubError } from "@/lib/hub-error";
 import { requireStaff } from "@/lib/session";
-import { ensureMondayMeeting } from "@/lib/services/hub";
+import { ensureCurrentMeeting } from "@/lib/services/hub";
 import { loadRecentAttendance } from "@/lib/pco/load";
 
 export const metadata = { title: "Meeting mode" };
@@ -23,7 +25,7 @@ export default async function MeetingModePage() {
     return (
       <>
         <PageHeader
-          kicker="Monday at 1:00 PM"
+          kicker="This week's staff meeting"
           icon={ClipboardList}
           title="Staff meeting"
           lede="Follow along as the notes are taken. This page updates on its own every few seconds."
@@ -35,7 +37,7 @@ export default async function MeetingModePage() {
   }
   let meeting;
   try {
-    meeting = await ensureMondayMeeting({ store, actor: staff });
+    meeting = await ensureCurrentMeeting({ store, actor: staff });
   } catch (error) {
     if (isFrameworkError(error)) throw error;
     const message = error instanceof HubError ? error.message : "Meeting mode could not open this week's staff meeting.";
@@ -66,12 +68,13 @@ export default async function MeetingModePage() {
   return (
     <>
       <PageHeader
-        kicker="Monday at 1:00 PM"
+        kicker={meetingWhen(meeting)}
         icon={ClipboardList}
         title="Staff meeting"
-        lede={`Live notes for ${formatFriendly(meeting.date)}. Everything here saves as you go, and the staff can follow along on their own phones under Meetings.`}
+        lede="Live notes. Everything here saves as you go, and the staff can follow along on their own phones under Meetings."
       />
       <p className="hint"><Link href="/meetings">All meetings</Link></p>
+      <MeetingWhenForm meeting={meeting} returnTo="/meeting" />
       {notices.map((notice) => <p key={notice} className="banner banner-error" role="alert">{notice}</p>)}
       {sunday.ok ? <LastSundayCard attendance={sunday.data} sample={sunday.sample} /> : null}
       <MeetingMode

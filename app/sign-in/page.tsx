@@ -59,7 +59,7 @@ export default async function SignInPage({
         <div className="brand-mark">MV</div>
         <p className="kicker">Mt Vernon Church · Columbus</p>
         <h1>Staff Hub</h1>
-        <p className="lede">One place for Monday at 1:00 PM, what you owe the team, and what you need from them.</p>
+        <p className="lede">One place for the staff meeting, what you owe the team, and what you need from them.</p>
         {query.error ? <p className="banner banner-error" role="alert">{messages[query.error] ?? "Sign-in did not go through. Try again."}</p> : null}
         {email && query.error === "AccessDenied" ? (
           <form action={signOutAction}>

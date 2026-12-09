@@ -1,4 +1,4 @@
-import type { ActionItem, DeskRequest, GraphicsRequest, StaffMember, StaffPin, TimeAway } from "@/lib/data/types";
+import type { ActionItem, DeskRequest, GraphicsRequest, Meeting, StaffMember, StaffPin, TimeAway } from "@/lib/data/types";
 import { isAdmin } from "@/lib/domain/access";
 import { formatFriendly } from "@/lib/domain/dates";
 import { namesMatch, normalizeEmail } from "@/lib/domain/people";
@@ -7,6 +7,7 @@ import { decidesAway } from "@/lib/domain/desk";
 import { maintenanceSummary } from "@/lib/domain/maintenance-request";
 import { isCalendarRequest, isMaintenanceRequest, isSocialRequest, isSupplyOrder } from "@/lib/domain/permissions";
 import { socialSummary } from "@/lib/domain/social-request";
+import { meetingWhen } from "@/lib/domain/meeting-time";
 
 /** Something happened in the hub that someone else should hear about. */
 export type HubEvent =
@@ -19,6 +20,7 @@ export type HubEvent =
   | { type: "away.resent"; away: TimeAway; approver?: string }
   | { type: "away.decided"; away: TimeAway }
   | { type: "file.added"; title: string; path: string; requestedBy: string; assignedTo: string }
+  | { type: "meeting.moved"; meeting: Meeting }
   | { type: "task.assigned"; item: ActionItem }
   | { type: "pin.posted"; pin: StaffPin };
 
@@ -342,6 +344,15 @@ function draftNotices(event: HubEvent, actor: StaffMember, staff: StaffMember[])
         body: `${row.kind}, ${dates(row.start, row.end, row.halfDay)}.`,
         path: `/requests/away/${row.id}`,
         tag: `away-${row.id}`,
+      });
+    }
+    case "meeting.moved": {
+      // Everyone on staff hears when the meeting moves, except the person who moved it.
+      return to(staff.filter((person) => person.active), {
+        title: `${event.meeting.title || "Staff meeting"} moved`,
+        body: `It's now ${meetingWhen(event.meeting)}.`,
+        path: `/meetings/${event.meeting.id}`,
+        tag: `meeting-${event.meeting.id}`,
       });
     }
     case "task.assigned": {

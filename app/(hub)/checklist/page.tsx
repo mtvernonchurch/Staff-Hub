@@ -5,7 +5,8 @@ import { Flash, PageHeader } from "@/components/ui";
 import { chicagoToday, formatFriendly, formatUsDate, sortMeetings, upcomingMonday } from "@/lib/domain/dates";
 import { namesMatch } from "@/lib/domain/people";
 import { canEditChecklist } from "@/lib/domain/permissions";
-import { orderValue, pickMondayMeeting, sortByOrder } from "@/lib/domain/view";
+import { orderValue, sortByOrder } from "@/lib/domain/view";
+import { pickCurrentMeeting } from "@/lib/domain/meeting-time";
 import { requireStaff } from "@/lib/session";
 import { SubmitButton } from "@/components/submit-button";
 
@@ -20,7 +21,7 @@ export default async function ChecklistPage({
   const { staff, store } = await requireStaff();
   const today = chicagoToday();
   const [meetings, checklist] = await Promise.all([store.listMeetings(), store.listChecklist()]);
-  const monday = pickMondayMeeting(meetings, today);
+  const monday = pickCurrentMeeting(meetings, today);
   const selected = meetings.find((meeting) => meeting.id === query.meeting) ?? monday ?? sortMeetings(meetings, today)[0] ?? null;
   const rows = sortByOrder(checklist.filter((row) => selected && row.meetingId === selected.id).map((row) => ({ ...row, order: row.order })));
   const ready = rows.filter((row) => row.ready).length;

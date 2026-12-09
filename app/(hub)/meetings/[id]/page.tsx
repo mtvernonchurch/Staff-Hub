@@ -10,11 +10,13 @@ import { Heading } from "@/components/heading";
 import { ActionItemForm, ActionList } from "@/components/records";
 import { Flash, PageHeader } from "@/components/ui";
 import { isAdmin } from "@/lib/domain/access";
-import { chicagoToday, formatFriendly, isClosedStatus, meetingLabel, toInputDate } from "@/lib/domain/dates";
+import { chicagoToday, isClosedStatus, meetingLabel } from "@/lib/domain/dates";
 import { namesMatch } from "@/lib/domain/people";
 import { sortActionItems } from "@/lib/domain/view";
 import { requireStaff } from "@/lib/session";
 import { SubmitButton } from "@/components/submit-button";
+import { meetingWhen } from "@/lib/domain/meeting-time";
+import { MeetingWhenForm } from "@/components/meeting-when-form";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -49,9 +51,9 @@ export default async function MeetingPage({
   return (
     <>
       <PageHeader
-        kicker="Mondays at 1:00 PM"
+        kicker="Staff meeting"
         title={meeting.title || "Staff meeting"}
-        lede={`${formatFriendly(meeting.date)} · ${meetingLabel(meeting, today)}`}
+        lede={`${meetingWhen(meeting)} · ${meetingLabel(meeting, today)}`}
       />
       <Flash error={query.error} notice={query.notice} />
       <p className="hint"><Link href="/meetings">All meetings</Link></p>
@@ -61,6 +63,7 @@ export default async function MeetingPage({
           <Link href="/meeting">{admin ? "Open Meeting mode" : "Follow along live"}</Link> to see the notes as they&apos;re taken.
         </p>
       ) : null}
+      {admin ? <MeetingWhenForm meeting={meeting} returnTo={returnTo} /> : null}
       <div className="stack">
         <Section title="Attendees" section="attendees" value={meeting.attendees} canEdit={admin} meetingId={meeting.id} returnTo={returnTo} rows={3} />
         <div className="button-row">
@@ -188,23 +191,16 @@ function StatusButton({ meetingId, returnTo, status, label }: { meetingId: strin
   );
 }
 
-function DateTitle({ meeting, returnTo }: { meeting: { id: string; date: string; title: string }; returnTo: string }) {
+function DateTitle({ meeting, returnTo }: { meeting: { id: string; title: string }; returnTo: string }) {
   return (
     <details>
-      <summary>Edit title or date</summary>
+      <summary>Edit title</summary>
       <form action={saveMeetingSectionAction} className="stack-form">
         <input type="hidden" name="returnTo" value={returnTo} />
         <input type="hidden" name="id" value={meeting.id} />
         <input type="hidden" name="section" value="title" />
         <label className="field">Title<input name="value" defaultValue={meeting.title} /></label>
         <SubmitButton className="btn btn-small">Save title</SubmitButton>
-      </form>
-      <form action={saveMeetingSectionAction} className="stack-form">
-        <input type="hidden" name="returnTo" value={returnTo} />
-        <input type="hidden" name="id" value={meeting.id} />
-        <input type="hidden" name="section" value="date" />
-        <label className="field">Date<input type="date" name="value" defaultValue={toInputDate(meeting.date)} /></label>
-        <SubmitButton className="btn btn-small">Save date</SubmitButton>
       </form>
     </details>
   );

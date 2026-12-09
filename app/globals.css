@@ -808,3 +808,9 @@ button:disabled { cursor: not-allowed; }
 .live-list span { color: var(--muted); font-size: 0.92rem; }
 .autosave-status { font-size: 0.88rem; color: var(--muted); min-height: 1.2em; margin: 0; }
 .autosave-status.is-error { color: #b42318; }
+
+/* Changing when the staff meeting happens. */
+.meeting-when { margin: 12px 0; }
+.meeting-when > summary { cursor: pointer; font-weight: 650; color: var(--navy); min-height: 44px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.meeting-when > summary span { font-weight: 500; color: var(--muted); }
+.meeting-when form { margin-top: 8px; }

@@ -8,7 +8,7 @@ Dates are text in `M/D/YYYY`. People are stored by name. Optional columns are ad
 
 | Tab | Required columns | Optional columns added by Meeting mode |
 | --- | --- | --- |
-| Meetings | Meeting ID, Date, Title, Status, Attendees, Notes By, Prayer Requests, Wins, Calendar Look-ahead, Care Update, Notes, Speaker, Host | |
+| Meetings | Meeting ID, Date, Title, Status, Attendees, Notes By, Prayer Requests, Wins, Calendar Look-ahead, Care Update, Notes, Speaker, Host, Time | Time is like "1:00 PM"; blank means 1:00 PM |
 | Action Items | Item ID, Action, Owner, Due, Status, Meeting, Update, Created, Completed On | Ministry |
 | Announcements | Announcement ID, Date, Event, Kind, Owner, Announced Where, Details, Link, Audience | Meeting, Ministry, Channels |
 | Calendar | Event ID, Date, Time, Event, Ministry, Location, Owner | |

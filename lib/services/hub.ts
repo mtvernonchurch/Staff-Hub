@@ -12,7 +12,8 @@ import type {
 } from "@/lib/data/types";
 import { isAdmin } from "@/lib/domain/access";
 import { canonicalActionStatus, chicagoToday, formatUsDate, toSheetDate, upcomingMonday } from "@/lib/domain/dates";
-import { announcementsForMeeting, pickMondayMeeting } from "@/lib/domain/view";
+import { announcementsForMeeting } from "@/lib/domain/view";
+import { DEFAULT_MEETING_TIME, pickCurrentMeeting, toMeetingTime } from "@/lib/domain/meeting-time";
 import { CARE_ACTIONS, careActionLabel, careTaskText } from "@/lib/domain/care";
 import { CHURCH_WIDE, announcementRecap, fullChannels, fullMessage, parseChannels } from "@/lib/domain/channels";
 import { ATTENDANCE_AREAS, ATTENDANCE_SERVICES } from "@/lib/domain/attendance";
@@ -182,10 +183,11 @@ export async function updateActionItem(
 
 export async function createMeeting(
   deps: Deps,
-  input: { date: string; title: string; attendees: string; status?: string },
+  input: { date: string; title: string; attendees: string; status?: string; time?: string },
 ) {
   assertActive(deps.actor);
   if (!canManageRecords(deps.actor)) throw new HubError("Only an admin can add a meeting.");
+  const time = toMeetingTime(input.time ?? "");
   const title = input.title.trim();
   if (!title) throw new HubError("Give the meeting a title.");
   const status = input.status?.trim() || "Upcoming";
@@ -193,6 +195,7 @@ export async function createMeeting(
   await deps.store.createMeeting({
     id: newId("mtg"),
     date: toSheetDate(input.date),
+    time,
     title,
     status,
     attendees: normalizeList(input.attendees),
@@ -210,14 +213,18 @@ export async function createMeeting(
 export async function updateMeeting(
   deps: Deps,
   id: string,
-  changes: Partial<Pick<MeetingFields, "date" | "title" | "status" | "attendees" | "prayer" | "wins" | "speaker" | "host" | "lookahead" | "care" | "notes">>,
+  changes: Partial<Pick<MeetingFields, "date" | "time" | "title" | "status" | "attendees" | "prayer" | "wins" | "speaker" | "host" | "lookahead" | "care" | "notes">>,
 ) {
   assertActive(deps.actor);
   if (!canManageRecords(deps.actor)) throw new HubError("Only an admin can edit the meeting.");
   const existing = await deps.store.getMeeting(id);
   if (!existing) throw new HubError("That meeting is no longer on the list.");
   const next: Partial<typeof existing> = {};
-  if (changes.date !== undefined) next.date = toSheetDate(changes.date);
+  if (changes.date !== undefined) {
+    if (!changes.date.trim()) throw new HubError("Pick a date for the meeting.");
+    next.date = toSheetDate(changes.date);
+  }
+  if (changes.time !== undefined) next.time = toMeetingTime(changes.time);
   if (changes.title !== undefined) {
     if (!changes.title.trim()) throw new HubError("The meeting needs a title.");
     next.title = changes.title.trim();
@@ -238,10 +245,15 @@ export async function updateMeeting(
     next.notesBy = deps.actor.name;
   }
   await deps.store.updateMeeting(id, next);
+  const moved =
+    (next.date !== undefined && next.date !== existing.date) ||
+    (next.time !== undefined && next.time !== toMeetingTime(existing.time ?? ""));
+  if (moved) await announce(deps, { type: "meeting.moved", meeting: { ...existing, ...next } });
 }
 
 type MeetingFields = {
   date: string;
+  time: string;
   title: string;
   status: string;
   attendees: string;
@@ -506,16 +518,21 @@ export async function deleteAnnouncement(deps: Deps, id: string) {
   await deps.store.deleteAnnouncement(id);
 }
 
-export async function ensureMondayMeeting(deps: Deps) {
+/**
+ * This week's staff meeting for Meeting mode: the one today, or the next one in
+ * the coming week wherever it was moved. With none, it starts the usual Monday 1:00 PM meeting.
+ */
+export async function ensureCurrentMeeting(deps: Deps) {
   assertActive(deps.actor);
   if (!canManageRecords(deps.actor)) throw new HubError("Only an admin can open the staff meeting.");
   const today = deps.today ?? chicagoToday();
-  const existing = pickMondayMeeting(await deps.store.listMeetings(), today);
+  const existing = pickCurrentMeeting(await deps.store.listMeetings(), today);
   if (existing) return existing;
   const people = (await deps.store.listStaff()).filter((person) => person.active);
   const meeting = {
     id: newId("mtg"),
     date: formatUsDate(upcomingMonday(today)),
+    time: DEFAULT_MEETING_TIME,
     title: "Weekly Staff Meeting",
     status: "Upcoming",
     attendees: people.map((person) => person.name).join(", "),

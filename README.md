@@ -53,7 +53,7 @@ If an earlier import is stuck, open the project → **Settings** → **Build and
 | --- | --- |
 | Home | A greeting with the date and a Make a request button; three numbers (requests that need you, your open tasks, events today); **Needs you** when a request is waiting on you; the pinned note; your tasks as a checklist (tap the box to mark one done); Coming up (the next 7 days, each event with a date block and its room); this week's announcements; then, under More for you, Planning Center attendance, workflows, and ministry budgets |
 | Calendar | This week (Monday–Sunday events, who is out, and announcements), this month (Planning Center events with their rooms, Groups meetings, and approved time away; choose a day to see everything that day), and the Communications Calendar |
-| Meetings | The Meetings tab. This Monday (always the coming Monday's date), then later and past meetings, each meeting's notes, and, for admins, Meeting mode. A past meeting is labeled Past, never Upcoming |
+| Meetings | The Meetings tab. This week's meeting (today's, or the next one in the coming week, wherever it was moved) with its day and time, then later and past meetings, each meeting's notes, and, for admins, Meeting mode. A past meeting is labeled Past, never Upcoming |
 | Meeting mode | Admins enter Monday's 1:00 PM staff meeting live, including announcement channels and the Communications Calendar. Text boxes (Speaker, Host, Prayer, Celebrations, Notes) save as you type. Everyone else on staff opens the same page (Meetings, **Follow along live**) as a read-only view that updates on its own every few seconds |
 | Tasks | The one shared list (the **Action Items** tab), with the requests waiting on you underneath. Filter mine or everyone's. Add, update, and mark done |
 | Sunday checklist | The areas copied from the checklist template for a meeting |
@@ -254,6 +254,12 @@ Requests you sent that someone else is working on show under **Sent by you** unt
 Anyone can order office supplies from **Requests → Make a request → Office supplies**. The order goes to the person named in Hub Settings as **Office Supplies Owner** (set it on the Requests page as an admin). That person gets an alert, sees the order under **Needs you**, and moves it to **Ordered** and then **Done**; the person who asked hears about each step. Supply orders live on the Requests tab with `Office supplies` in the Needed column. If no owner is set, orders go to every admin.
 
 ## Announcements
+
+### Moving the staff meeting
+
+The staff meeting is usually Monday at 1:00 PM, but each meeting has its own date and time (the Meetings tab's **Time** column; blank means 1:00 PM). An admin can tap **Change date or time** on the Meetings tab, on the meeting's page, or at the top of Meeting mode, pick the new day and time, and save once. Everyone on staff gets an alert with the new day and time.
+
+"This week's meeting" is whichever meeting is today (even after it's finished), or else the next unfinished meeting in the coming 7 days. So a meeting pushed from Monday to Tuesday is the one Meeting mode, Follow along live, Home and the Announcements page use. When nothing is planned for the coming week, Meeting mode starts the usual Monday 1:00 PM meeting.
 
 ### Following the staff meeting live
 

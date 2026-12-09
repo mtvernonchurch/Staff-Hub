@@ -90,7 +90,7 @@ export async function createMeetingAction(formData: FormData) {
     const { staff, store } = await requireStaff();
     await createMeeting(
       { store, actor: staff },
-      { date: field(formData, "date"), title: field(formData, "title"), attendees: field(formData, "attendees") },
+      { date: field(formData, "date"), time: field(formData, "time"), title: field(formData, "title"), attendees: field(formData, "attendees") },
     );
   });
 }
@@ -99,10 +99,14 @@ export async function saveMeetingSectionAction(formData: FormData) {
   const returnTo = safeReturnTo(formData.get("returnTo"), "/meetings");
   const section = field(formData, "section");
   const value = field(formData, "value");
-  await run(returnTo, "Saved.", async () => {
+  await run(returnTo, section === "when" ? "Meeting moved. The staff got an alert." : "Saved.", async () => {
     const { staff, store } = await requireStaff();
     const changes: Record<string, string> = {};
-    if (
+    if (section === "when") {
+      // Date and time together, so pushing the meeting is one save.
+      changes.date = field(formData, "date");
+      changes.time = field(formData, "time");
+    } else if (
       ["date", "title", "status", "attendees", "prayer", "wins", "speaker", "host", "lookahead", "care", "notes"].includes(section)
     ) {
       changes[section] = value;

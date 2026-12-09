@@ -5,7 +5,8 @@ import { Heading } from "@/components/heading";
 import { Flash, PageHeader } from "@/components/ui";
 import { isAdmin } from "@/lib/domain/access";
 import { chicagoToday, formatFriendly, formatUsDate, meetingLabel, splitMeetings, toInputDate, upcomingMonday } from "@/lib/domain/dates";
-import { pickMondayMeeting } from "@/lib/domain/view";
+import { meetingWhen, pickCurrentMeeting } from "@/lib/domain/meeting-time";
+import { MeetingWhenForm } from "@/components/meeting-when-form";
 import { requireStaff } from "@/lib/session";
 import { SubmitButton } from "@/components/submit-button";
 
@@ -20,7 +21,7 @@ export default async function MeetingsPage({
   const { staff, store } = await requireStaff();
   const today = chicagoToday();
   const [meetings, people] = await Promise.all([store.listMeetings(), store.listStaff()]);
-  const monday = pickMondayMeeting(meetings, today);
+  const monday = pickCurrentMeeting(meetings, today);
   const mondayLabel = formatUsDate(upcomingMonday(today));
   const mondayDate = toInputDate(mondayLabel);
   const { upcoming, past } = splitMeetings(meetings.filter((meeting) => meeting.id !== monday?.id), today);
@@ -29,7 +30,7 @@ export default async function MeetingsPage({
   return (
     <>
       <PageHeader
-        kicker="Mondays at 1:00 PM"
+        kicker="Usually Mondays at 1:00 PM"
         icon={CalendarDays}
         title="Staff meetings"
         lede="Prayer, wins, the week ahead, ministry updates, and the decisions that become tasks."
@@ -43,24 +44,29 @@ export default async function MeetingsPage({
         ) : null}
       </p>
       <section className="card tone-meeting">
-        <Heading icon={CalendarDays}>This Monday</Heading>
-        <p className="hint">{formatFriendly(mondayLabel)}</p>
+        <Heading icon={CalendarDays}>This week</Heading>
         {monday ? (
-          <Link className="meeting-link" href={`/meetings/${monday.id}`}>
-            <strong>{monday.title}</strong>
-            <span>{formatFriendly(monday.date)} · {meetingLabel(monday, today)}</span>
-          </Link>
+          <>
+            <Link className="meeting-link" href={`/meetings/${monday.id}`}>
+              <strong>{monday.title}</strong>
+              <span>{meetingWhen(monday)} · {meetingLabel(monday, today)}</span>
+            </Link>
+            {isAdmin(staff) ? <MeetingWhenForm meeting={monday} returnTo="/meetings" /> : null}
+          </>
         ) : isAdmin(staff) ? (
           <form action={createMeetingAction} className="stack-form">
             <input type="hidden" name="returnTo" value="/meetings" />
             <p className="hint">The agenda is not opened yet. Create it and the team can fill it in.</p>
-            <label className="field">Date<input type="date" name="date" required defaultValue={mondayDate} /></label>
+            <div className="pair-grid">
+              <label className="field">Date<input type="date" name="date" required defaultValue={mondayDate} /></label>
+              <label className="field">Time<input type="time" name="time" required step={300} defaultValue="13:00" /></label>
+            </div>
             <label className="field">Title<input name="title" required defaultValue="Weekly Staff Meeting" /></label>
             <label className="field">Attendees<textarea name="attendees" defaultValue={names} rows={3} /></label>
-            <SubmitButton className="btn btn-primary">Open Monday&apos;s meeting</SubmitButton>
+            <SubmitButton className="btn btn-primary">Open this week&apos;s meeting</SubmitButton>
           </form>
         ) : (
-          <p className="empty">The agenda is not opened yet. An admin will post it before Monday.</p>
+          <p className="empty">This week&apos;s meeting isn&apos;t opened yet. An admin will post it before {formatFriendly(mondayLabel)}.</p>
         )}
       </section>
       <section className="card" style={{ marginTop: 16 }}>
@@ -71,7 +77,7 @@ export default async function MeetingsPage({
             {upcoming.map((meeting) => (
               <Link key={meeting.id} className="meeting-link" href={`/meetings/${meeting.id}`}>
                 <strong>{meeting.title || "Staff meeting"}</strong>
-                <span>{formatFriendly(meeting.date)} · {meetingLabel(meeting, today)}</span>
+                <span>{meetingWhen(meeting)} · {meetingLabel(meeting, today)}</span>
               </Link>
             ))}
           </>
@@ -80,7 +86,7 @@ export default async function MeetingsPage({
         {past.length === 0 ? <p className="empty">No past meetings yet.</p> : past.map((meeting) => (
           <Link key={meeting.id} className="meeting-link" href={`/meetings/${meeting.id}`}>
             <strong>{meeting.title || "Staff meeting"}</strong>
-            <span>{formatFriendly(meeting.date)} · {meetingLabel(meeting, today)}</span>
+            <span>{meetingWhen(meeting)} · {meetingLabel(meeting, today)}</span>
           </Link>
         ))}
         {isAdmin(staff) ? (

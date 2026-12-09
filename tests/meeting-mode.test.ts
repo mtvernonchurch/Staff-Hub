@@ -7,7 +7,7 @@ import type { SheetsApi } from "@/lib/sheets/api";
 import { chicagoToday } from "@/lib/domain/dates";
 import { announcementsForMeeting, thisWeekMeeting } from "@/lib/domain/view";
 import { HubError } from "@/lib/hub-error";
-import { createCareNote, deleteActionItem, ensureMondayMeeting, finishMeeting } from "@/lib/services/hub";
+import { createCareNote, deleteActionItem, ensureCurrentMeeting, finishMeeting } from "@/lib/services/hub";
 import { COLUMNS } from "@/lib/sheets/schema";
 
 const today = new Date("2026-11-22T18:00:00Z");
@@ -36,7 +36,7 @@ describe("meeting mode rules", () => {
   it("opens this Monday's meeting instead of making a second one", async () => {
     const store = new MemoryStore(createSeed(today));
     const avery = (await store.listStaff()).find((person) => person.name === "Avery Quinn")!;
-    const meeting = await ensureMondayMeeting({ store, actor: avery, today });
+    const meeting = await ensureCurrentMeeting({ store, actor: avery, today });
     expect(meeting.id).toBe("mtg_monday");
     expect(await store.listMeetings()).toHaveLength(2);
   });

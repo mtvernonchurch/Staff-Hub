@@ -61,6 +61,7 @@ export function meetingCells(meeting: Partial<Meeting>): Record<string, string> 
   if (meeting.lookahead !== undefined) cells["Calendar Look-ahead"] = meeting.lookahead;
   if (meeting.care !== undefined) cells["Care Update"] = meeting.care;
   if (meeting.notes !== undefined) cells.Notes = meeting.notes;
+  if (meeting.time !== undefined) cells.Time = meeting.time;
   return cells;
 }
 
@@ -81,6 +82,7 @@ export function toMeeting(record: Record<string, string>): Meeting | null {
     lookahead: cell(record, "Calendar Look-ahead"),
     care: cell(record, "Care Update"),
     notes: cell(record, "Notes"),
+    time: cell(record, "Time"),
   };
 }
 
