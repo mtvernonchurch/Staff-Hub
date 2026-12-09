@@ -31,12 +31,13 @@ describe("graphics request email", () => {
     expect(draft.text).toContain("Notes:\nUse last year's photo.");
   });
 
-  it("requires a name, email, event, purpose, deadline, and one placement", () => {
+  it("requires a name, email, event, purpose, and one placement", () => {
     expect(() => graphicsRequestDraft({ ...filled, name: "  " })).toThrow(/name/);
     expect(() => graphicsRequestDraft({ ...filled, email: "not-an-email" })).toThrow(/email/);
     expect(() => graphicsRequestDraft({ ...filled, event: "" })).toThrow(/event/);
     expect(() => graphicsRequestDraft({ ...filled, purpose: "" })).toThrow(/what it's for/i);
-    expect(() => graphicsRequestDraft({ ...filled, neededBy: "" })).toThrow(/need it by/);
+    // "No specific date" is allowed.
+    expect(graphicsRequestDraft({ ...filled, neededBy: "" }).subject).toBe("Graphics Request: Jingle Jam (no set date)");
     expect(() => graphicsRequestDraft({ ...filled, placements: [] })).toThrow(/at least one/);
     expect(() => graphicsRequestDraft({ ...filled, placements: ["TikTok"] })).toThrow(/at least one/);
     try {
@@ -44,5 +45,27 @@ describe("graphics request email", () => {
     } catch (error) {
       expect(error).toBeInstanceOf(HubError);
     }
+  });
+});
+
+describe("who a graphics request is listed under", () => {
+  it("is the person signed in, or a coworker they name, never a made-up name", async () => {
+    const { MemoryStore } = await import("@/lib/data/memory-store");
+    const { createSeed } = await import("@/lib/data/mock-data");
+    const { createGraphicsRequest } = await import("@/lib/services/desk");
+    const today = new Date(Date.UTC(2026, 11, 8));
+    const store = new MemoryStore(createSeed(today));
+    const staff = await store.listStaff();
+    const blake = staff.find((person) => person.name === "Blake Nguyen")!;
+    const form = {
+      ministry: "Students", event: "Jingle Jam", eventDate: "", neededBy: "", description: "", links: "",
+      purpose: "A slide", email: "blake@mtvernon.church", placements: ["Sunday slides"], eventTime: "", location: "", wording: "Come sing", notes: "",
+    };
+    const own = await createGraphicsRequest({ store, actor: blake, today }, { ...form, name: "blake nguyen" });
+    expect(own.requestedBy).toBe("Blake Nguyen");
+    expect(own.neededBy).toBe("");
+    const forDana = await createGraphicsRequest({ store, actor: blake, today }, { ...form, name: "Dana Ruiz" });
+    expect(forDana.requestedBy).toBe("Dana Ruiz");
+    await expect(createGraphicsRequest({ store, actor: blake, today }, { ...form, name: "Mickey Mouse" })).rejects.toThrow(/someone on staff/);
   });
 });
