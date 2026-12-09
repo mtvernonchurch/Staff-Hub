@@ -325,7 +325,7 @@ function GraphicsForm({ ministries, owner, today, requester }: { ministries: Min
         {owner ? `${owner} is assigned this in the Hub.` : "An admin is assigned this in the Hub."} A file has to be an image or PDF under 4 MB,
         because that is as large as the site can accept. Put anything bigger in Google Drive and paste the link.
       </p>
-      <label className="field">Your name<input name="name" required maxLength={120} defaultValue={requester.name} /></label>
+      <label className="field">Your name <span>or a coworker&apos;s, if you&apos;re asking for them</span><input name="name" required maxLength={120} defaultValue={requester.name} /></label>
       <label className="field">Your email<input name="email" type="email" required maxLength={200} defaultValue={requester.email} /></label>
       <MinistrySelect ministries={ministries} required={false} />
       <label className="field">Event<input name="event" required maxLength={160} placeholder="Jingle Jam" /></label>

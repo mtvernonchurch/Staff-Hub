@@ -58,9 +58,9 @@ function line(label: string, value: string): string {
   return `${label}: ${value.trim() || "—"}`;
 }
 
-/** Subject for the email to the communications inbox. */
+/** Subject for the email to the communications inbox. Some graphics have no set date. */
 export function graphicsRequestSubject(event: string, neededBy: string): string {
-  return `Graphics Request: ${event} (needed by ${formatFriendly(neededBy)})`;
+  return `Graphics Request: ${event} (${neededBy.trim() ? `needed by ${formatFriendly(neededBy)}` : "no set date"})`;
 }
 
 export function graphicsRequestText(draft: Omit<GraphicsDraft, "subject" | "text">): string {
@@ -76,7 +76,7 @@ export function graphicsRequestText(draft: Omit<GraphicsDraft, "subject" | "text
     line("Event time", draft.eventTime),
     line("Location", draft.location),
     line("Where it will be used", draft.placements),
-    line("Needed by", draft.neededBy ? formatFriendly(draft.neededBy) : ""),
+    line("Needed by", draft.neededBy ? formatFriendly(draft.neededBy) : "No set date"),
     "",
     "Exact wording:",
     draft.wording.trim() || "—",
@@ -102,8 +102,8 @@ export function graphicsRequestDraft(input: GraphicsFormInput): GraphicsDraft {
   if (!event) throw new HubError("Name the event.");
   const purpose = limit(input.purpose, 200, "What it's for");
   if (!purpose) throw new HubError("Say what it's for.");
+  // "No specific date" on the form leaves this blank, and that's allowed.
   const neededBy = input.neededBy.trim();
-  if (!neededBy) throw new HubError("Add the date you need it by.");
   const placements = GRAPHICS_PLACEMENTS.filter((item) => input.placements.includes(item));
   if (placements.length === 0) throw new HubError("Choose at least one place it will be used.");
   const wording = limit(input.wording, 4000, "The wording");
@@ -118,7 +118,7 @@ export function graphicsRequestDraft(input: GraphicsFormInput): GraphicsDraft {
     location: limit(input.location, 160, "The location"),
     placements: placements.join(", "),
     wording,
-    neededBy: toSheetDate(neededBy),
+    neededBy: neededBy ? toSheetDate(neededBy) : "",
     links: limit(input.links, 2000, "The links"),
     notes: limit(input.notes, 2000, "Notes"),
     file: "",

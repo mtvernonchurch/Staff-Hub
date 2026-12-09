@@ -183,6 +183,14 @@ export async function createGraphicsRequest(
   if (!event) throw new HubError("Say what the graphic is for.");
   const description = full ? full.wording : limit(input.description, 2000, "Description");
   if (!description && !full) throw new HubError("Add the copy or a description of what you need.");
+  // The request is listed under whoever asked, so the name has to be someone on staff.
+  // It's usually the signed-in person; someone can also send one for a coworker.
+  let requestedBy = deps.actor.name;
+  if (full && !namesMatch(full.name, deps.actor.name)) {
+    const person = (await deps.store.listStaff()).find((row) => row.active && namesMatch(row.name, full.name));
+    if (!person) throw new HubError("Use the name of someone on staff, so the request shows up on their list.");
+    requestedBy = person.name;
+  }
   const configured = await graphicsOwner(deps);
   let assignedTo = "";
   if (configured) {
@@ -191,7 +199,7 @@ export async function createGraphicsRequest(
   }
   const row: GraphicsRequest = {
     id: newId("gfx"),
-    requestedBy: full ? full.name : deps.actor.name,
+    requestedBy,
     requesterEmail: full ? full.email : deps.actor.email,
     ministry,
     needed: full ? full.purpose : picked(input.needed ?? [], GRAPHICS_NEEDS, "thing you need"),
