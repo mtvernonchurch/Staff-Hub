@@ -150,7 +150,7 @@ export default async function RequestsPage({
         <Heading icon={Inbox}>Recently finished</Heading>
         <details>
           <summary>Show the last {finished.length}</summary>
-          <p className="hint">Done, declined and withdrawn requests. They&apos;re off everyone&apos;s list and kept here for reference.</p>
+          <p className="hint">Done, approved, declined and withdrawn requests. They&apos;re off everyone&apos;s list and kept here for reference.</p>
           <DeskList rows={finished} viewer={staff} empty="None yet." />
         </details>
       </section>

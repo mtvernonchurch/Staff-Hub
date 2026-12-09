@@ -328,11 +328,13 @@ export function createSeed(now = new Date()): HubData {
         neededBy: formatUsDate(addUtcDays(today, 3)),
         description: "Three students are sharing on Wednesday. Need a square post with the time and a photo from last month.",
         links: "",
-        status: "New",
+        status: "Received",
+        requesterEmail: "blake@mtvernon.church",
         assignedTo: "Avery Quinn",
         created: formatUsDate(today),
       },
     ],
+    graphicsVersions: [],
     timeAway: [
       {
         id: "away_blake",

@@ -1,5 +1,8 @@
-import { formatFriendly, toSheetDate } from "@/lib/domain/dates";
+import type { GraphicsRequest, StaffMember } from "@/lib/data/types";
+import { isAdmin } from "@/lib/domain/access";
+import { chicagoParts, formatFriendly, toSheetDate } from "@/lib/domain/dates";
 import { HubError } from "@/lib/hub-error";
+import { namesMatch, normalizeEmail } from "@/lib/domain/people";
 
 /** Where a graphics request can be used. Older rows may still say Facebook, Slides, and so on. */
 export const GRAPHICS_PLACEMENTS = [
@@ -56,6 +59,66 @@ function limit(value: string, max: number, label: string): string {
 
 function line(label: string, value: string): string {
   return `${label}: ${value.trim() || "—"}`;
+}
+
+/** Comms is the Graphics Owner plus anyone with the Admin role. That person is already who new requests are assigned to, so there is no second list to keep in sync. */
+export function canHandleGraphics(actor: StaffMember, request: Pick<GraphicsRequest, "assignedTo">, ownerName: string): boolean {
+  if (!actor.active) return false;
+  if (isAdmin(actor)) return true;
+  if (ownerName && namesMatch(actor.name, ownerName)) return true;
+  return Boolean(request.assignedTo && namesMatch(actor.name, request.assignedTo));
+}
+
+/** The requester, or an address listed in APPROVER_OVERRIDE_EMAILS. Names are not hard-coded. */
+export function approverOverrideEmails(env: Record<string, string | undefined> = process.env): string[] {
+  return (env.APPROVER_OVERRIDE_EMAILS ?? "").split(/[,;\s]+/).map((email) => normalizeEmail(email)).filter(Boolean);
+}
+
+export function canDecideGraphics(actor: StaffMember, request: Pick<GraphicsRequest, "requestedBy" | "requesterEmail">, overrides = approverOverrideEmails()): boolean {
+  if (!actor.active) return false;
+  if (overrides.includes(normalizeEmail(actor.email))) return true;
+  if (request.requesterEmail && normalizeEmail(request.requesterEmail) === normalizeEmail(actor.email)) return true;
+  return namesMatch(actor.name, request.requestedBy);
+}
+
+export function graphicsReviewSubject(event: string): string {
+  return `Graphics ready for review: ${event}`;
+}
+
+export function graphicsChangesSubject(event: string): string {
+  return `Graphics changes requested: ${event}`;
+}
+
+export function graphicsFinalSubject(event: string): string {
+  return `Final graphics: ${event}`;
+}
+
+export function monthFolderName(now = new Date()): string {
+  const { year, month } = chicagoParts(now);
+  return `${year}-${String(month).padStart(2, "0")}`;
+}
+
+export function reviewEmailText(input: { event: string; version: number; fileNames: string[]; hasImage: boolean; url: string }): string {
+  const files = input.fileNames.filter(Boolean).join(", ") || "draft";
+  return [
+    `A new draft of ${input.event} is ready for review (version ${input.version}: ${files}).`,
+    input.hasImage
+      ? "The latest image is attached to this email. It is not a public link."
+      : "Open the request in the Staff Hub to see the file. It is not a public link.",
+    "",
+    "These links only open the request. They do not approve anything by themselves. You have to be signed in.",
+    "",
+    `Open the request: ${input.url}`,
+    `Ask for changes: ${input.url}#changes`,
+  ].join("\n");
+}
+
+export function changesEmailText(input: { event: string; name: string; note: string }): string {
+  return [`${input.name} asked for changes on ${input.event}.`, "", "Note:", input.note.trim()].join("\n");
+}
+
+export function finalEmailText(input: { event: string; month: string; link: string }): string {
+  return [`The approved files for ${input.event} are in the Staff Hub Graphics folder, in ${input.month}.`, "", input.link].join("\n");
 }
 
 /** Subject for the email to the communications inbox. */
@@ -164,4 +227,82 @@ export function graphicsEmailForRequest(row: {
     text: graphicsRequestText(fields),
     replyTo: fields.email,
   };
+}
+
+/** Older rows say New. The desk and the review steps treat that as Received. */
+export function graphicsStatusLabel(status: string): string {
+  if (!status.trim() || status === "New") return "Received";
+  return status;
+}
+
+export function graphicsStamp(now = new Date()): string {
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Chicago",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(now);
+}
+
+export function formatFinalLink(input: { month: string; url: string; sample: boolean }): string {
+  return `${input.month} ${input.url}${input.sample ? " sample" : ""}`;
+}
+
+export function parseFinalLink(value: string): { month: string; url: string; sample: boolean } {
+  const match = /^(\d{4}-\d{2}) (https:\/\/\S+?)( sample)?$/.exec(value.trim());
+  if (!match) return { month: "", url: value.trim(), sample: false };
+  return { month: match[1], url: match[2], sample: Boolean(match[3]) };
+}
+
+export function looksLikeImage(name: string): boolean {
+  return /\.(png|jpe?g|webp|gif)$/i.test(name);
+}
+
+function phase(status: string): string {
+  return graphicsStatusLabel(status);
+}
+
+/** Comms moves a received request, or one that came back with notes, into In progress. */
+export function assertGraphicsProgress(status: string): void {
+  const current = phase(status);
+  if (current === "In progress") throw new HubError("This request is already in progress.");
+  if (current !== "Received" && current !== "Changes requested") {
+    throw new HubError("Mark it in progress from Received, or after changes were requested.");
+  }
+}
+
+/** A draft can be uploaded while comms is working, including after changes were requested. */
+export function assertGraphicsUpload(status: string): void {
+  const current = phase(status);
+  if (current !== "In progress" && current !== "Changes requested") {
+    throw new HubError("Mark the request in progress before uploading a draft.");
+  }
+}
+
+/**
+ * Ready for review needs a draft that has not already been sent.
+ * After changes, the version number has to be higher than the one they reviewed.
+ */
+export function assertGraphicsReady(status: string, versions: number[], reviewVersion: number): void {
+  const current = phase(status);
+  if (current !== "In progress" && current !== "Changes requested") {
+    throw new HubError("Send a draft for review while it is in progress, or after you upload a new version.");
+  }
+  const latest = versions.length ? Math.max(...versions) : 0;
+  if (latest < 1 || latest <= reviewVersion) {
+    throw new HubError(reviewVersion > 0 ? "Upload a new version before sending it back for review." : "Upload a draft before marking it ready for review.");
+  }
+}
+
+export function assertGraphicsDecision(status: string): void {
+  if (phase(status) !== "Ready for review") throw new HubError("This request is not waiting for a review.");
+}
+
+export function assertChangeNote(note: string): string {
+  const trimmed = note.trim();
+  if (!trimmed) throw new HubError("Add a note about what needs to change.");
+  if (trimmed.length > 2000) throw new HubError("Keep the note under 2000 characters.");
+  return trimmed;
 }

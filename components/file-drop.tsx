@@ -32,10 +32,20 @@ function size(bytes: number): string {
  * Images get a preview, and very large photos are shrunk so they fit. The file
  * is saved to the Staff Hub Graphics folder in Google Drive when the request is sent.
  */
-export function FileDrop({ label = "File", hint = "optional, an image or PDF up to 4 MB" }: { label?: string; hint?: string }) {
+export function FileDrop({
+  label = "File",
+  hint = "optional, an image or PDF up to 4 MB",
+  name = "file",
+  multiple = false,
+}: {
+  label?: string;
+  hint?: string;
+  name?: string;
+  multiple?: boolean;
+}) {
   const input = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
-  const [picked, setPicked] = useState<{ name: string; bytes: number; preview: string } | null>(null);
+  const [picked, setPicked] = useState<{ name: string; bytes: number; preview: string; count: number } | null>(null);
   const [note, setNote] = useState("");
   useEffect(() => () => { if (picked?.preview) URL.revokeObjectURL(picked.preview); }, [picked]);
 
@@ -45,30 +55,42 @@ export function FileDrop({ label = "File", hint = "optional, an image or PDF up 
     setNote(message);
   }
 
-  async function take(file: File | undefined) {
+  async function take(list: FileList | File[] | undefined) {
     const element = input.current;
     if (!element) return;
-    if (!file) return clear();
-    if (!ACCEPT.split(",").includes(file.type)) return clear("That file type won't work. Use a PNG, JPG, WebP, GIF or PDF.");
-    let chosen = file;
-    setNote("");
-    if (IMAGE_TYPES.includes(file.type) && file.size > SEND_LIMIT) {
-      setNote("Shrinking a large photo…");
-      chosen = await shrink(file);
+    const incoming = [...(list ?? [])].filter((file) => file.size > 0);
+    if (incoming.length === 0) return clear();
+    const chosen: File[] = [];
+    let shrunk = false;
+    for (const file of incoming.slice(0, multiple ? 8 : 1)) {
+      if (!ACCEPT.split(",").includes(file.type)) return clear("That file type won't work. Use a PNG, JPG, WebP, GIF or PDF.");
+      let next = file;
+      if (IMAGE_TYPES.includes(file.type) && file.size > SEND_LIMIT) {
+        setNote("Shrinking a large photo…");
+        next = await shrink(file);
+        shrunk = next !== file;
+      }
+      chosen.push(next);
     }
-    if (chosen.size > MAX_BYTES) return clear("That file is over 4 MB. Save a smaller copy and try again.");
-    // Put the file in the form's own file box, so it is sent with the request.
+    const total = chosen.reduce((sum, file) => sum + file.size, 0);
+    if (total > MAX_BYTES) return clear("Those files together are over 4 MB. Upload fewer files, or a smaller copy.");
     const swap = new DataTransfer();
-    swap.items.add(chosen);
+    for (const file of chosen) swap.items.add(file);
     element.files = swap.files;
-    setPicked({ name: chosen.name, bytes: chosen.size, preview: IMAGE_TYPES.includes(chosen.type) ? URL.createObjectURL(chosen) : "" });
-    setNote(chosen === file ? "" : "Shrunk to fit.");
+    const first = chosen[0];
+    setPicked({
+      name: chosen.length === 1 ? first.name : chosen.map((file) => file.name).join(", "),
+      bytes: total,
+      count: chosen.length,
+      preview: IMAGE_TYPES.includes(first.type) ? URL.createObjectURL(first) : "",
+    });
+    setNote(shrunk ? "Shrunk to fit." : "");
   }
 
   function onDrop(event: DragEvent<HTMLLabelElement>) {
     event.preventDefault();
     setOver(false);
-    void take(event.dataTransfer.files?.[0]);
+    void take(multiple ? event.dataTransfer.files : event.dataTransfer.files?.[0] ? [event.dataTransfer.files[0]] : []);
   }
 
   return (
@@ -84,9 +106,10 @@ export function FileDrop({ label = "File", hint = "optional, an image or PDF up 
           ref={input}
           className="sr-only"
           type="file"
-          name="file"
+          name={name}
           accept={ACCEPT}
-          onChange={(event) => void take(event.currentTarget.files?.[0])}
+          multiple={multiple || undefined}
+          onChange={(event) => void take(event.currentTarget.files ?? undefined)}
         />
         {picked ? (
           <span className="file-drop-picked">
@@ -94,13 +117,13 @@ export function FileDrop({ label = "File", hint = "optional, an image or PDF up 
             {picked.preview ? <img src={picked.preview} alt="" /> : <span className="file-drop-icon" aria-hidden="true">PDF</span>}
             <span>
               <strong>{picked.name}</strong>
-              <span>{size(picked.bytes)} · tap to choose a different file</span>
+              <span>{picked.count > 1 ? `${picked.count} files · ` : ""}{size(picked.bytes)} · tap to choose a different file</span>
             </span>
           </span>
         ) : (
           <span className="file-drop-empty">
-            <strong>Drop a file here</strong>
-            <span>or tap to choose one</span>
+            <strong>{multiple ? "Drop files here" : "Drop a file here"}</strong>
+            <span>{multiple ? "or tap to choose images or a PDF" : "or tap to choose one"}</span>
           </span>
         )}
       </label>

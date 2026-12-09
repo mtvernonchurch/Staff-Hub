@@ -50,27 +50,60 @@ ${paragraphs}
 }
 
 /** An RFC 2822 message, base64url-encoded the way the Gmail API wants it. */
-export function buildRawEmail(input: { from: string; fromName: string; to: string; subject: string; text: string; html: string; replyTo?: string }): string {
+export function buildRawEmail(input: {
+  from: string;
+  fromName: string;
+  to: string;
+  subject: string;
+  text: string;
+  html: string;
+  replyTo?: string;
+  /** An image shown in the message itself. The bytes stay in the email. There is no public link. */
+  inlineImage?: { filename: string; type: string; bytes: Buffer; cid: string };
+}): string {
   const boundary = `mvhub_${Math.random().toString(36).slice(2)}`;
-  const lines = [
+  const alternative = [
+    `--${boundary}`,
+    'Content-Type: text/plain; charset="UTF-8"',
+    "Content-Transfer-Encoding: base64",
+    "",
+    wrap(Buffer.from(input.text, "utf8").toString("base64")).trimEnd(),
+    `--${boundary}`,
+    'Content-Type: text/html; charset="UTF-8"',
+    "Content-Transfer-Encoding: base64",
+    "",
+    wrap(Buffer.from(input.html, "utf8").toString("base64")).trimEnd(),
+    `--${boundary}--`,
+  ];
+  const headers = [
     `From: ${encodeHeader(input.fromName)} <${oneLine(input.from)}>`,
     `To: <${oneLine(input.to)}>`,
     ...(input.replyTo ? [`Reply-To: <${oneLine(input.replyTo)}>`] : []),
     `Subject: ${encodeHeader(input.subject)}`,
     "MIME-Version: 1.0",
+  ];
+  if (!input.inlineImage) {
+    return Buffer.from([...headers, `Content-Type: multipart/alternative; boundary="${boundary}"`, "", ...alternative, ""].join("\r\n"), "utf8").toString("base64url");
+  }
+  const related = `mvhubrel_${Math.random().toString(36).slice(2)}`;
+  const filename = oneLine(input.inlineImage.filename).replace(/[^\w .()-]+/g, "") || "draft";
+  const cid = oneLine(input.inlineImage.cid).replace(/[^\w.@+-]+/g, "") || "draft@mvstaffhub";
+  const lines = [
+    ...headers,
+    `Content-Type: multipart/related; boundary="${related}"`,
+    "",
+    `--${related}`,
     `Content-Type: multipart/alternative; boundary="${boundary}"`,
     "",
-    `--${boundary}`,
-    'Content-Type: text/plain; charset="UTF-8"',
+    ...alternative,
+    `--${related}`,
+    `Content-Type: ${oneLine(input.inlineImage.type) || "image/jpeg"}`,
     "Content-Transfer-Encoding: base64",
+    `Content-ID: <${cid}>`,
+    `Content-Disposition: inline; filename="${filename}"`,
     "",
-    wrap(Buffer.from(input.text, "utf8").toString("base64")),
-    `--${boundary}`,
-    'Content-Type: text/html; charset="UTF-8"',
-    "Content-Transfer-Encoding: base64",
-    "",
-    wrap(Buffer.from(input.html, "utf8").toString("base64")),
-    `--${boundary}--`,
+    wrap(input.inlineImage.bytes.toString("base64")).trimEnd(),
+    `--${related}--`,
     "",
   ];
   return Buffer.from(lines.join("\r\n"), "utf8").toString("base64url");
