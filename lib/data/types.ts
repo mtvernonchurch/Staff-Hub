@@ -116,12 +116,29 @@ export type GraphicsRequest = {
   notes?: string;
   links: string;
   status: string;
+  approvedBy?: string;
+  approvedOn?: string;
+  finalLink?: string;
+  changeNote?: string;
+  /** The draft version last sent for review. The next review needs a higher one. */
+  reviewVersion?: number;
   assignedTo: string;
   created: string;
   /** M/D/YYYY of the last change. Older rows may not have it. */
   updated?: string;
   /** Drive links to files added to the request, one per line, saved in the Staff Hub Graphics folder. */
   file?: string;
+};
+
+/** One file in a private draft. Several files saved together share a version number. */
+export type GraphicsVersion = {
+  id: string;
+  requestId: string;
+  version: number;
+  fileId: string;
+  fileName: string;
+  uploadedBy: string;
+  uploadedAt: string;
 };
 
 export type TimeAway = {
@@ -362,6 +379,7 @@ export type HubData = {
   staffPinAcks: StaffPinAck[];
   settings: HubSetting[];
   graphicsRequests: GraphicsRequest[];
+  graphicsVersions: GraphicsVersion[];
   timeAway: TimeAway[];
   workStatuses: WorkStatus[];
   calendarEvents: CalendarEvent[];
@@ -417,6 +435,8 @@ export interface HubStore {
   listGraphicsRequests(): Promise<GraphicsRequest[]>;
   createGraphicsRequest(row: GraphicsRequest): Promise<void>;
   updateGraphicsRequest(id: string, changes: Partial<GraphicsRequest>): Promise<void>;
+  listGraphicsVersions(requestId: string): Promise<GraphicsVersion[]>;
+  createGraphicsVersion(row: GraphicsVersion): Promise<void>;
   listTimeAway(): Promise<TimeAway[]>;
   createTimeAway(row: TimeAway): Promise<void>;
   updateTimeAway(id: string, changes: Partial<TimeAway>): Promise<void>;

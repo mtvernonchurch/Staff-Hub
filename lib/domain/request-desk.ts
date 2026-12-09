@@ -2,7 +2,8 @@ import type { DeskRequest, GraphicsRequest, StaffMember, TimeAway } from "@/lib/
 import { isAdmin } from "@/lib/domain/access";
 import { formatFriendly, isClosedStatus, parseSheetDate } from "@/lib/domain/dates";
 import { awayWaitingOn, decidesAway, isShortNotice } from "@/lib/domain/desk";
-import { namesMatch } from "@/lib/domain/people";
+import { graphicsStatusLabel } from "@/lib/domain/graphics-request";
+import { namesMatch, normalizeEmail } from "@/lib/domain/people";
 import { isCalendarRequest, isMaintenanceRequest, isSocialRequest, isSupplyOrder, routedNeed } from "@/lib/domain/permissions";
 
 /** The general request form. Graphics and social media posts each have their own form. */
@@ -61,8 +62,10 @@ export function waitingOnRequest(person: StaffMember, row: DeskRequest): boolean
 }
 
 export function waitingOnGraphics(person: StaffMember, row: GraphicsRequest): boolean {
-  if (finished(row.status)) return false;
-  if (row.status === "Ready for review") return namesMatch(person.name, row.requestedBy);
+  if (row.status === "Approved" || row.status === "Done" || finished(row.status)) return false;
+  if (row.status === "Ready for review") {
+    return namesMatch(person.name, row.requestedBy) || normalizeEmail(person.email) === normalizeEmail(row.requesterEmail ?? "");
+  }
   if (row.assignedTo) return namesMatch(person.name, row.assignedTo);
   return isAdmin(person);
 }
@@ -109,14 +112,21 @@ export function deskRows(
       id: row.id,
       title: row.event,
       href: `/requests/graphics/${row.id}`,
-      status: row.status,
+      status: graphicsStatusLabel(row.status),
       requestedBy: row.requestedBy,
-      handler: row.status === "Ready for review" ? `Waiting on ${row.requestedBy} to review` : handlerName(row.assignedTo, row.status),
+      handler:
+        row.status === "Approved" || row.status === "Done"
+          ? row.approvedBy ? `Approved by ${row.approvedBy}` : ""
+          : row.status === "Ready for review"
+            ? `Waiting on ${row.requestedBy} to review`
+            : row.status === "Changes requested"
+              ? `Waiting on ${row.assignedTo || "comms"} for a new draft`
+              : handlerName(row.assignedTo, graphicsStatusLabel(row.status)),
       when: row.neededBy ? `needed ${formatFriendly(row.neededBy)}` : "no set date",
       updated: row.updated || row.created,
-      shortNotice: !finished(row.status) && Boolean(row.neededBy) && isShortNotice(row.neededBy, today),
+      shortNotice: row.status !== "Approved" && row.status !== "Done" && Boolean(row.neededBy) && isShortNotice(row.neededBy, today),
       hasFile: Boolean(row.file),
-      finished: finished(row.status),
+      finished: row.status === "Approved" || row.status === "Done",
       waitingOn: (person: StaffMember) => waitingOnGraphics(person, row),
     })),
     ...away.map((row) => ({
@@ -147,6 +157,7 @@ export function deskRows(
 export function statusTone(status: string): "new" | "working" | "review" | "changes" | "good" | "stopped" | "quiet" {
   switch (status) {
     case "New":
+    case "Received":
       return "new";
     case "In progress":
     case "Ordered":

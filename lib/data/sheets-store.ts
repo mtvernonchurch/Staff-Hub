@@ -9,6 +9,7 @@ import type {
   DeskRequest,
   FolderLink,
   GraphicsRequest,
+  GraphicsVersion,
   HubStore,
   Meeting,
   MinistryUpdate,
@@ -36,6 +37,7 @@ import {
   documentCells,
   folderCells,
   graphicsCells,
+  graphicsVersionCells,
   issueCells,
   meetingCells,
   ministryUpdateCells,
@@ -56,6 +58,7 @@ import {
   toCardTransaction,
   toFolder,
   toGraphicsRequest,
+  toGraphicsVersion,
   toIssue,
   toMeeting,
   toMinistry,
@@ -333,6 +336,18 @@ export class SheetsStore implements HubStore {
     const cells = graphicsCells(changes);
     delete cells["Request ID"];
     await this.patch("Graphics Requests", "Request ID", id, cells);
+  }
+  async listGraphicsVersions(requestId: string) {
+    await this.api.ensureTab("Graphics Drafts", [...COLUMNS.graphicsDrafts]);
+    this.cache.delete("Graphics Drafts");
+    return (await this.records("Graphics Drafts", COLUMNS.graphicsDrafts))
+      .map(toGraphicsVersion)
+      .filter((row): row is GraphicsVersion => row !== null && row.requestId === requestId);
+  }
+  async createGraphicsVersion(row: GraphicsVersion) {
+    await this.api.ensureTab("Graphics Drafts", [...COLUMNS.graphicsDrafts]);
+    this.cache.delete("Graphics Drafts");
+    await this.append("Graphics Drafts", COLUMNS.graphicsDrafts, graphicsVersionCells(row));
   }
   async listTimeAway() {
     await this.api.ensureTab("Time Away", [...COLUMNS.timeAway]);

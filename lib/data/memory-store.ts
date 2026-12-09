@@ -139,6 +139,12 @@ export class MemoryStore implements HubStore {
   async updateGraphicsRequest(id: string, changes: Partial<HubData["graphicsRequests"][number]>) {
     merge(this.data.graphicsRequests, id, changes, "graphics request");
   }
+  async listGraphicsVersions(requestId: string) {
+    return clone((this.data.graphicsVersions ?? []).filter((row) => row.requestId === requestId));
+  }
+  async createGraphicsVersion(row: HubData["graphicsVersions"][number]) {
+    this.data.graphicsVersions.push(clone(row));
+  }
   async listTimeAway() {
     return clone(this.data.timeAway);
   }

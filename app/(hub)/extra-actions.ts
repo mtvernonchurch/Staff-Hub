@@ -8,6 +8,19 @@ import { HubError } from "@/lib/hub-error";
 import { acknowledgeStaffPin, createStaffPin, deleteStaffPin, updateStaffPin } from "@/lib/services/pins";
 import { createCalendarRequest, createMaintenanceRequest, createSocialRequest } from "@/lib/services/hub";
 import { requestFileFromForm } from "@/lib/graphics/request-file";
+import { deliverGraphicsMessage, deliverGraphicsRequest, graphicsMailReady, graphicsRequestTo } from "@/lib/graphics/deliver";
+import { publishApprovedFiles } from "@/lib/graphics/publish";
+import { GRAPHIC_MAX_BYTES, checkRequestFile, isImageType, readGraphic, savePrivateDraft } from "@/lib/graphics/store";
+import { siteUrl } from "@/lib/notify/config";
+import {
+  approveGraphicsRequest,
+  requestGraphicsChanges,
+  sendGraphicsForReview,
+  startGraphicsWork,
+  uploadGraphicsDrafts,
+  type GraphicsReviewIo,
+} from "@/lib/services/graphics-review";
+import type { HubStore } from "@/lib/data/types";
 import { isFileKind } from "@/lib/domain/request-files";
 import { addRequestFile, removeRequestFile } from "@/lib/services/request-files";
 import {
@@ -28,7 +41,6 @@ import {
   updateGraphicsRequest,
 } from "@/lib/services/desk";
 import { timeOffCalendar } from "@/lib/google/time-off-calendar";
-import { deliverGraphicsRequest } from "@/lib/graphics/deliver";
 
 function field(formData: FormData, name: string): string {
   return String(formData.get(name) ?? "");
@@ -251,9 +263,104 @@ export async function updateGraphicsRequestAction(formData: FormData) {
   await run(returnTo, "Updated.", async () => {
     const { staff, store } = await requireStaff();
     await updateGraphicsRequest({ store, actor: staff }, field(formData, "id"), {
-      status: field(formData, "status") || undefined,
       assignedTo: formData.has("assignedTo") ? field(formData, "assignedTo") : undefined,
     });
+  });
+}
+
+function reviewIo(store: HubStore): GraphicsReviewIo {
+  return {
+    saveDraft: async (file, label) => {
+      const saved = await savePrivateDraft(store, file, label);
+      return { id: saved.id, name: saved.name };
+    },
+    publish: (files, month) => publishApprovedFiles(store, files, month),
+    deliver: (message) => deliverGraphicsMessage(message),
+    pageUrl: (id) => `${siteUrl()}/requests/graphics/${id}`,
+    commsInbox: () => graphicsRequestTo(),
+    readImage: async (fileId) => {
+      if (!graphicsMailReady()) return null;
+      const file = await readGraphic(store, fileId);
+      if (!file || !isImageType(file.type)) return null;
+      return { filename: file.name, type: file.type, bytes: Buffer.from(file.body) };
+    },
+  };
+}
+
+function draftFiles(formData: FormData): File[] {
+  const accepted: File[] = [];
+  let total = 0;
+  for (const value of formData.getAll("draft")) {
+    if (!(value instanceof File) || value.size === 0) continue;
+    const checked = checkRequestFile(value);
+    if (!checked) continue;
+    total += checked.size;
+    if (total > GRAPHIC_MAX_BYTES) throw new HubError("Those files together are over 4 MB. Upload fewer files, or a smaller copy.");
+    accepted.push(checked);
+  }
+  return accepted;
+}
+
+async function graphicsStep(id: string, notice: string, work: () => Promise<{ notice?: string; email?: string } | void>) {
+  const returnTo = `/requests/graphics/${encodeURIComponent(id)}`;
+  let extra: { notice?: string; email?: string } | void;
+  try {
+    extra = await work();
+  } catch (error) {
+    if (isFrameworkError(error)) throw error;
+    const message = error instanceof HubError ? error.message : "Something went wrong. Please try again.";
+    if (!(error instanceof HubError)) console.error(error instanceof Error ? error.message : error);
+    redirect(withQuery(returnTo, "error", message));
+  }
+  const path = withQuery(returnTo, "notice", extra?.notice || notice);
+  redirect(extra?.email ? withQuery(path, "email", extra.email) : path);
+}
+
+function mailFlag(mail: { sent: boolean; failed: boolean }): string {
+  return mail.failed ? "failed" : mail.sent ? "sent" : "preview";
+}
+
+export async function startGraphicsWorkAction(formData: FormData) {
+  const id = field(formData, "id");
+  await graphicsStep(id, "Marked in progress.", async () => {
+    const { staff, store } = await requireStaff();
+    await startGraphicsWork({ store, actor: staff }, id);
+  });
+}
+
+export async function uploadGraphicsDraftAction(formData: FormData) {
+  const id = field(formData, "id");
+  await graphicsStep(id, "Draft saved.", async () => {
+    const { staff, store } = await requireStaff();
+    const version = await uploadGraphicsDrafts({ store, actor: staff }, reviewIo(store), id, draftFiles(formData));
+    return { notice: `Draft saved as version ${version}.` };
+  });
+}
+
+export async function readyGraphicsAction(formData: FormData) {
+  const id = field(formData, "id");
+  await graphicsStep(id, "Ready for review.", async () => {
+    const { staff, store } = await requireStaff();
+    const mail = await sendGraphicsForReview({ store, actor: staff }, reviewIo(store), id);
+    return { email: mailFlag(mail) };
+  });
+}
+
+export async function changesGraphicsAction(formData: FormData) {
+  const id = field(formData, "id");
+  await graphicsStep(id, "Changes requested.", async () => {
+    const { staff, store } = await requireStaff();
+    const mail = await requestGraphicsChanges({ store, actor: staff }, reviewIo(store), id, field(formData, "note"));
+    return { email: mailFlag(mail) };
+  });
+}
+
+export async function approveGraphicsAction(formData: FormData) {
+  const id = field(formData, "id");
+  await graphicsStep(id, "Approved.", async () => {
+    const { staff, store } = await requireStaff();
+    const mail = await approveGraphicsRequest({ store, actor: staff }, reviewIo(store), id);
+    return { email: mailFlag(mail) };
   });
 }
 
