@@ -287,13 +287,17 @@ export function graphicsCells(row: Partial<GraphicsRequest>): Record<string, str
   const cells: Record<string, string> = {};
   if (row.id !== undefined) cells["Request ID"] = row.id;
   if (row.requestedBy !== undefined) cells["Requested By"] = row.requestedBy;
+  if (row.requesterEmail !== undefined) cells["Requester Email"] = row.requesterEmail;
   if (row.ministry !== undefined) cells.Ministry = row.ministry;
   if (row.needed !== undefined) cells["What's Needed"] = row.needed;
   if (row.platforms !== undefined) cells.Platforms = row.platforms;
   if (row.event !== undefined) cells.Event = row.event;
   if (row.eventDate !== undefined) cells["Event Date"] = row.eventDate;
+  if (row.eventTime !== undefined) cells["Event Time"] = row.eventTime;
+  if (row.location !== undefined) cells.Location = row.location;
   if (row.neededBy !== undefined) cells["Needed By"] = row.neededBy;
   if (row.description !== undefined) cells.Description = row.description;
+  if (row.notes !== undefined) cells.Notes = row.notes;
   if (row.links !== undefined) cells.Links = row.links;
   if (row.status !== undefined) cells.Status = row.status;
   if (row.assignedTo !== undefined) cells["Assigned To"] = row.assignedTo;
@@ -309,13 +313,17 @@ export function toGraphicsRequest(record: Record<string, string>): GraphicsReque
   return {
     id,
     requestedBy: cell(record, "Requested By"),
+    requesterEmail: cell(record, "Requester Email"),
     ministry: cell(record, "Ministry"),
     needed: cell(record, "What's Needed"),
     platforms: cell(record, "Platforms"),
     event: cell(record, "Event"),
     eventDate: cell(record, "Event Date"),
+    eventTime: cell(record, "Event Time"),
+    location: cell(record, "Location"),
     neededBy: cell(record, "Needed By"),
     description: cell(record, "Description"),
+    notes: cell(record, "Notes"),
     links: cell(record, "Links"),
     status: cell(record, "Status") || "New",
     assignedTo: cell(record, "Assigned To"),

@@ -24,7 +24,7 @@ import { Flash, PageHeader } from "@/components/ui";
 import type { Ministry, StaffMember } from "@/lib/data/types";
 import { isAdmin } from "@/lib/domain/access";
 import { chicagoToday, formatUsDate, toInputDate } from "@/lib/domain/dates";
-import { GRAPHICS_FORM_NEEDS, GRAPHICS_PLATFORMS } from "@/lib/domain/desk";
+import { GRAPHICS_PLACEMENTS } from "@/lib/domain/graphics-request";
 import { namesMatch } from "@/lib/domain/people";
 import { GENERAL_REQUEST_CHANNELS, deskRows } from "@/lib/domain/request-desk";
 import { requireStaff } from "@/lib/session";
@@ -124,7 +124,7 @@ export default async function RequestsPage({
             <Link href="/requests">Cancel</Link>
           </div>
           {chosen === "general" ? <GeneralForm today={todayInput} /> : null}
-          {chosen === "graphics" ? <GraphicsForm ministries={ministries} owner={owner} today={todayInput} /> : null}
+          {chosen === "graphics" ? <GraphicsForm ministries={ministries} owner={owner} today={todayInput} requester={staff} /> : null}
           {chosen === "social" ? <SocialForm ministries={ministries} owner={socialHandler} today={todayInput} /> : null}
           {chosen === "calendar" ? <CalendarForm owner={calendarHandler} rooms={rooms} today={todayInput} /> : null}
           {chosen === "maintenance" ? <MaintenanceForm owner={maintenanceHandler} rooms={rooms} /> : null}
@@ -317,33 +317,33 @@ function MinistrySelect({ ministries, required = true }: { ministries: Ministry[
   );
 }
 
-function GraphicsForm({ ministries, owner, today }: { ministries: Ministry[]; owner: string; today: string }) {
+function GraphicsForm({ ministries, owner, today, requester }: { ministries: Ministry[]; owner: string; today: string; requester: StaffMember }) {
   return (
     <form action={createGraphicsRequestAction} className="stack-form">
       <input type="hidden" name="returnTo" value="/requests?new=graphics" />
       <p className="hint">
-        {owner ? `This goes to ${owner}.` : "This goes to the admins."} Only need it posted on Facebook or Instagram?{" "}
-        <Link href="/requests?new=social#new-request">Send a Social media post request</Link> too.
+        {owner ? `${owner} is assigned this in the Hub.` : "An admin is assigned this in the Hub."} A file has to be an image or PDF under 4 MB,
+        because that is as large as the site can accept. Put anything bigger in Google Drive and paste the link.
       </p>
-      <MinistrySelect ministries={ministries} />
-      <fieldset className="field">
-        <legend>What&apos;s needed</legend>
-        <div className="checks">
-          {GRAPHICS_FORM_NEEDS.map((item) => <label key={item}><input type="checkbox" name="needed" value={item} />{item}</label>)}
-        </div>
-      </fieldset>
+      <label className="field">Your name<input name="name" required maxLength={120} defaultValue={requester.name} /></label>
+      <label className="field">Your email<input name="email" type="email" required maxLength={200} defaultValue={requester.email} /></label>
+      <MinistrySelect ministries={ministries} required={false} />
+      <label className="field">Event<input name="event" required maxLength={160} placeholder="Jingle Jam" /></label>
+      <label className="field">What it&apos;s for<input name="purpose" required maxLength={200} placeholder="A square post and a Sunday slide" /></label>
+      <label className="field">Event date <span>optional</span><input type="date" name="eventDate" /></label>
+      <label className="field">Event time <span>optional</span><input name="eventTime" maxLength={40} placeholder="4:00 PM" /></label>
+      <label className="field">Location <span>optional</span><input name="location" maxLength={160} placeholder="Worship room" /></label>
       <fieldset className="field">
         <legend>Where it will be used</legend>
         <div className="checks">
-          {GRAPHICS_PLATFORMS.map((item) => <label key={item}><input type="checkbox" name="platforms" value={item} />{item}</label>)}
+          {GRAPHICS_PLACEMENTS.map((item) => <label key={item}><input type="checkbox" name="placements" value={item} />{item}</label>)}
         </div>
       </fieldset>
-      <label className="field">What it&apos;s for<input name="event" required maxLength={160} placeholder="Jingle Jam" /></label>
-      <label className="field">Event date <span>optional, if it&apos;s for an event</span><input type="date" name="eventDate" /></label>
       <NeededByField today={today} />
-      <label className="field">Description and copy<textarea name="description" required maxLength={2000} /></label>
-      <FileDrop label="File" hint="optional, a logo, photo or example to work from (image or PDF, up to 4 MB)" />
-      <label className="field">Links <span>optional, one https link per line</span><textarea name="links" placeholder="https://" /></label>
+      <label className="field">Exact wording<textarea name="wording" maxLength={4000} placeholder="The words that should appear on the graphic." /></label>
+      <FileDrop label="File" hint="optional, an image or PDF under 4 MB. Larger files need a Drive link below." />
+      <label className="field">Reference links <span>optional, one https link per line</span><textarea name="links" placeholder="https://" /></label>
+      <label className="field">Notes <span>optional</span><textarea name="notes" maxLength={2000} /></label>
       <SubmitButton className="btn btn-primary">Send graphics request</SubmitButton>
     </form>
   );
