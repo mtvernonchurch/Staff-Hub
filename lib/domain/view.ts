@@ -1,5 +1,6 @@
 import type { ActionItem, Announcement, Meeting } from "@/lib/data/types";
 import { chicagoToday, formatUsDate, isClosedStatus, isOverdue, parseSheetDate, sameDay, upcomingMonday } from "@/lib/domain/dates";
+import { pickCurrentMeeting } from "@/lib/domain/meeting-time";
 
 export function orderValue(value: string): number {
   const number = Number(value);
@@ -42,7 +43,7 @@ export function pickMondayMeeting(meetings: Meeting[], today: Date): Meeting | n
 }
 
 export function thisWeekMeeting(meetings: Meeting[], today: Date): Meeting | null {
-  return pickMondayMeeting(meetings, today) ?? latestPastMeeting(meetings, today);
+  return pickCurrentMeeting(meetings, today) ?? latestPastMeeting(meetings, today);
 }
 
 export function latestPastMeeting(meetings: Meeting[], today: Date): Meeting | null {

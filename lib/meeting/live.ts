@@ -4,7 +4,7 @@ import { getStore } from "@/lib/data";
 import type { StaffMember } from "@/lib/data/types";
 import { careActionLabel } from "@/lib/domain/care";
 import { chicagoToday } from "@/lib/domain/dates";
-import { pickMondayMeeting } from "@/lib/domain/view";
+import { pickCurrentMeeting } from "@/lib/domain/meeting-time";
 
 /** Saving anything in Meeting mode marks this stale, so followers see it on their next check. */
 export const LIVE_MEETING_TAG = "meeting-live";
@@ -14,6 +14,7 @@ export type LiveMeeting = {
     id: string;
     title: string;
     date: string;
+    time: string;
     status: string;
     prayer: string;
     wins: string;
@@ -38,7 +39,7 @@ export type LiveMeeting = {
 export const loadLiveMeeting = unstable_cache(
   async (): Promise<LiveMeeting> => {
     const store = await getStore();
-    const meeting = pickMondayMeeting(await store.listMeetings(), chicagoToday());
+    const meeting = pickCurrentMeeting(await store.listMeetings(), chicagoToday());
     if (!meeting) return { meeting: null, tasks: [], announcements: [], care: [], checkedAt: new Date().toISOString() };
     const [items, announcements, careNotes] = await Promise.all([store.listActionItems(), store.listAnnouncements(), store.listCareNotes()]);
     const care = careNotes.filter((note) => note.meetingId === meeting.id);
@@ -49,6 +50,7 @@ export const loadLiveMeeting = unstable_cache(
         id: meeting.id,
         title: meeting.title,
         date: meeting.date,
+        time: meeting.time ?? "",
         status: meeting.status,
         prayer: meeting.prayer,
         wins: meeting.wins,
@@ -66,7 +68,7 @@ export const loadLiveMeeting = unstable_cache(
       checkedAt: new Date().toISOString(),
     };
   },
-  ["meeting-live-v1"],
+  ["meeting-live-v2"],
   { revalidate: 5, tags: [LIVE_MEETING_TAG] },
 );
 

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { ClipboardList, Heart, Megaphone, Mic, NotebookPen, SquareCheck } from "lucide-react";
 import { Heading } from "@/components/heading";
 import { formatFriendly } from "@/lib/domain/dates";
+import { meetingWhen } from "@/lib/domain/meeting-time";
 import type { LiveMeeting } from "@/lib/meeting/live";
 
 /** How often a follower's page checks for new notes. */
@@ -59,7 +60,7 @@ export function MeetingLive({ initial }: { initial: LiveMeeting }) {
   if (!meeting) {
     return (
       <section className="card">
-        <p>This Monday&apos;s meeting isn&apos;t open yet. Once an admin opens Meeting mode, the notes show up here.</p>
+        <p>This week&apos;s meeting isn&apos;t open yet. Once an admin opens Meeting mode, the notes show up here.</p>
       </section>
     );
   }
@@ -70,7 +71,7 @@ export function MeetingLive({ initial }: { initial: LiveMeeting }) {
       <section className="card tone-meeting">
         <div className="card-head">
           <Heading icon={ClipboardList}>{meeting.title}</Heading>
-          <span>{formatFriendly(meeting.date)}</span>
+          <span>{meetingWhen(meeting)}</span>
         </div>
         <p className={`live-badge${done ? " is-done" : ""}`}>
           {done ? "Meeting finished. These are the final notes." : `Live · updates on its own · last checked ${clock(live.checkedAt)}`}

@@ -21,6 +21,8 @@ export type Meeting = {
   lookahead: string;
   care: string;
   notes: string;
+  /** Start time, like "1:00 PM". Older rows have none and mean the usual 1:00 PM. */
+  time?: string;
 };
 
 export type ActionItem = {

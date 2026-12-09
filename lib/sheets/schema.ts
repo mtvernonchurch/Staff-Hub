@@ -77,6 +77,7 @@ export const COLUMNS = {
     "Notes",
     "Speaker",
     "Host",
+    "Time",
   ],
   actionItems: ["Item ID", "Action", "Owner", "Due", "Status", "Meeting", "Update", "Created", "Completed On"],
   checklist: ["Check ID", "Meeting", "Order", "Area", "Owner", "What's Covered", "Ready", "Notes"],

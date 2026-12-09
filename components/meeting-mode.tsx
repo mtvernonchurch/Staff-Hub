@@ -24,6 +24,7 @@ import { AnnouncementSpots, spotsLeft } from "@/components/announcement-spots";
 import { ANNOUNCE_CHANNELS, parseChannels } from "@/lib/domain/channels";
 import { formatFriendly, meetingLabel, parseSheetDate, toInputDate } from "@/lib/domain/dates";
 import { CARE_ACTIONS, careActionLabel } from "@/lib/domain/care";
+import { meetingWhen } from "@/lib/domain/meeting-time";
 import { oneAtATime } from "@/lib/one-at-a-time";
 
 export function MeetingMode({
@@ -74,9 +75,9 @@ export function MeetingMode({
       <section className="card tone-meeting">
         <div className="card-head">
           <Heading icon={ClipboardList}>{meeting.title}</Heading>
-          <span>{formatFriendly(meeting.date)} · {meetingLabel({ date: meeting.date, status }, parseSheetDate(todayLabel) ?? new Date())}</span>
+          <span>{meetingWhen(meeting)} · {meetingLabel({ date: meeting.date, status }, parseSheetDate(todayLabel) ?? new Date())}</span>
         </div>
-        <p className="hint">Monday at 1:00 PM. Text boxes save as you type. Rows save when you press Enter. The staff can follow along under Meetings, Follow along live.</p>
+        <p className="hint">Text boxes save as you type. Rows save when you press Enter. The staff can follow along under Meetings, Follow along live.</p>
       </section>
 
       <section className="card">
