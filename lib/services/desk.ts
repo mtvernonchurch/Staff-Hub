@@ -7,7 +7,6 @@ import {
   GRAPHICS_NEEDS,
   GRAPHICS_OWNER_SETTING,
   GRAPHICS_PLATFORMS,
-  GRAPHICS_STATUSES,
   CALENDAR_OWNER_SETTING,
   MAINTENANCE_OWNER_SETTING,
   SOCIAL_OWNER_SETTING,
@@ -205,7 +204,7 @@ export async function createGraphicsRequest(
     description,
     notes: full ? full.notes : "",
     links: httpsList(input.links),
-    status: "New",
+    status: "Received",
     assignedTo,
     created: day(deps),
     updated: day(deps),
@@ -231,10 +230,7 @@ export async function updateGraphicsRequest(
     next.assignedTo = input.assignedTo.trim() ? await activeOwner(deps, input.assignedTo) : "";
   }
   if (input.status !== undefined && input.status !== existing.status) {
-    if (!(GRAPHICS_STATUSES as readonly string[]).includes(input.status)) throw new HubError("That is not a graphics status.");
-    const canMove = isAdmin(deps.actor) || namesMatch(deps.actor.name, existing.assignedTo);
-    if (!canMove) throw new HubError("The person assigned to graphics requests can update the status.");
-    next.status = input.status;
+    throw new HubError("Use the review steps on the request to change its status.");
   }
   if (Object.keys(next).length > 0) next.updated = day(deps);
   await deps.store.updateGraphicsRequest(id, next);

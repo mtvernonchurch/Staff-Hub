@@ -13,6 +13,7 @@ import type {
   CardTransaction,
   FolderLink,
   GraphicsRequest,
+  GraphicsVersion,
   HubSetting,
   Meeting,
   Ministry,
@@ -302,6 +303,11 @@ export function graphicsCells(row: Partial<GraphicsRequest>): Record<string, str
   if (row.created !== undefined) cells.Created = row.created;
   if (row.updated !== undefined) cells.Updated = row.updated;
   if (row.file !== undefined) cells.File = row.file;
+  if (row.approvedBy !== undefined) cells["Approved By"] = row.approvedBy;
+  if (row.approvedOn !== undefined) cells["Approved On"] = row.approvedOn;
+  if (row.finalLink !== undefined) cells["Final Link"] = row.finalLink;
+  if (row.changeNote !== undefined) cells["Change Note"] = row.changeNote;
+  if (row.reviewVersion !== undefined) cells["Review Version"] = String(row.reviewVersion);
   return cells;
 }
 
@@ -328,6 +334,38 @@ export function toGraphicsRequest(record: Record<string, string>): GraphicsReque
     created: cell(record, "Created"),
     updated: cell(record, "Updated"),
     file: cell(record, "File"),
+    approvedBy: cell(record, "Approved By"),
+    approvedOn: cell(record, "Approved On"),
+    finalLink: cell(record, "Final Link"),
+    changeNote: cell(record, "Change Note"),
+    reviewVersion: Number(cell(record, "Review Version")) || 0,
+  };
+}
+
+export function graphicsVersionCells(row: Partial<GraphicsVersion>): Record<string, string> {
+  const cells: Record<string, string> = {};
+  if (row.id !== undefined) cells["Version ID"] = row.id;
+  if (row.requestId !== undefined) cells["Request ID"] = row.requestId;
+  if (row.version !== undefined) cells.Version = String(row.version);
+  if (row.fileId !== undefined) cells["File ID"] = row.fileId;
+  if (row.fileName !== undefined) cells["File Name"] = row.fileName;
+  if (row.uploadedBy !== undefined) cells["Uploaded By"] = row.uploadedBy;
+  if (row.uploadedAt !== undefined) cells["Uploaded At"] = row.uploadedAt;
+  return cells;
+}
+
+export function toGraphicsVersion(record: Record<string, string>): GraphicsVersion | null {
+  const id = cell(record, "Version ID");
+  const requestId = cell(record, "Request ID");
+  if (!id || !requestId) return null;
+  return {
+    id,
+    requestId,
+    version: Number(cell(record, "Version")) || 0,
+    fileId: cell(record, "File ID"),
+    fileName: cell(record, "File Name"),
+    uploadedBy: cell(record, "Uploaded By"),
+    uploadedAt: cell(record, "Uploaded At"),
   };
 }
 

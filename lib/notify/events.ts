@@ -229,11 +229,12 @@ function graphicsNotices(event: Extract<HubEvent, { type: "graphics.updated" }>,
       }),
     );
   }
-  if (after.status !== before.status && !namesMatch(actor.name, after.requestedBy)) {
+  const ownEmail = after.status === "Ready for review" || after.status === "Changes requested" || after.status === "Approved";
+  if (after.status !== before.status && !ownEmail && !namesMatch(actor.name, after.requestedBy)) {
     notices.push(
       ...to(byName(staff, after.requestedBy), {
-        title: after.status === "Ready for review" ? `Graphic ready for your review: ${after.event}` : `Graphics update: ${after.event}`,
-        body: after.status === "Ready for review" ? "Open it and let them know what you think." : `Status is now ${after.status}.`,
+        title: `Graphics update: ${after.event}`,
+        body: `Status is now ${after.status}.`,
         path,
         tag,
       }),

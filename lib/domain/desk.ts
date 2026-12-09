@@ -34,7 +34,7 @@ export const ROUTED_OWNER_SETTING: Record<RoutedNeed, string> = {
 export const GRAPHICS_NEEDS = ["Graphic", "Video/reel", "Slide", "Print", "Social post"] as const;
 export const GRAPHICS_FORM_NEEDS = ["Graphic", "Video/reel", "Slide", "Print"] as const;
 export const GRAPHICS_PLATFORMS = ["Facebook", "Instagram", "TikTok", "YouTube", "Website", "Slides", "Print"] as const;
-export const GRAPHICS_STATUSES = ["New", "In progress", "Ready for review", "Done"] as const;
+export const GRAPHICS_STATUSES = ["Received", "In progress", "Ready for review", "Changes requested", "Approved", "Done"] as const;
 
 export const AWAY_KINDS = ["PTO/vacation", "Sick", "Personal", "Conference/training", "Other"] as const;
 /** "Needs changes" means the approver sent it back with a note; the person who asked updates it and sends it again. */
