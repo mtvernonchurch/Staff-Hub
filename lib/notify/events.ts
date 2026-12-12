@@ -1,4 +1,4 @@
-import type { ActionItem, DeskRequest, GraphicsRequest, Meeting, StaffMember, StaffPin, TimeAway } from "@/lib/data/types";
+import type { ActionItem, DeskRequest, EventPlan, GraphicsRequest, Meeting, StaffMember, StaffPin, TimeAway } from "@/lib/data/types";
 import { isAdmin } from "@/lib/domain/access";
 import { formatFriendly } from "@/lib/domain/dates";
 import { namesMatch, normalizeEmail } from "@/lib/domain/people";
@@ -8,6 +8,7 @@ import { maintenanceSummary } from "@/lib/domain/maintenance-request";
 import { isCalendarRequest, isMaintenanceRequest, isSocialRequest, isSupplyOrder } from "@/lib/domain/permissions";
 import { socialSummary } from "@/lib/domain/social-request";
 import { meetingWhen } from "@/lib/domain/meeting-time";
+import { eventWhen } from "@/lib/domain/event-plan";
 
 /** Something happened in the hub that someone else should hear about. */
 export type HubEvent =
@@ -22,7 +23,9 @@ export type HubEvent =
   | { type: "file.added"; title: string; path: string; requestedBy: string; assignedTo: string }
   | { type: "meeting.moved"; meeting: Meeting }
   | { type: "task.assigned"; item: ActionItem }
-  | { type: "pin.posted"; pin: StaffPin };
+  | { type: "pin.posted"; pin: StaffPin }
+  | { type: "event.created"; plan: EventPlan }
+  | { type: "event.updated"; before: EventPlan; after: EventPlan };
 
 /** One alert for one person. Email and phone push both use these words. */
 export type Notice = {
@@ -374,6 +377,41 @@ function draftNotices(event: HubEvent, actor: StaffMember, staff: StaffMember[])
         path: "/",
         tag: `pin-${pin.id}`,
         urgent,
+      });
+    }
+    case "event.created": {
+      const plan = event.plan;
+      return to([...admins(staff), ...byName(staff, plan.lead)], {
+        title: `Event plan: ${plan.name}`,
+        body: `${plan.requestedBy} submitted ${plan.name} (${plan.scope}) for ${eventWhen(plan)}. The Executive Pastor reviews it.`,
+        path: `/requests/events/${plan.id}`,
+        tag: `event-${plan.id}`,
+      });
+    }
+    case "event.updated": {
+      const plan = event.after;
+      if (plan.status === event.before.status) return [];
+      const title =
+        plan.status === "Canceled"
+          ? `Event canceled: ${plan.name}`
+          : plan.status === "Approved / Booking"
+            ? `Event approved: ${plan.name}`
+            : plan.status === "On Calendar / Preparing"
+              ? `Event on the calendar: ${plan.name}`
+              : plan.status === "Wrap-Up / Done"
+                ? `Event wrap-up: ${plan.name}`
+                : `Event plan needs approval: ${plan.name}`;
+      const body =
+        plan.status === "Canceled"
+          ? `${actor.name} marked ${plan.name} canceled. The Administrative Director tells everyone who signed up.`
+          : plan.status === "Wrap-Up / Done"
+            ? `${eventWhen(plan)}. Thank the team within 48 hours, turn card receipts in within 7 days, and save the recap in Drive.`
+            : `${actor.name} moved ${plan.name} to ${plan.status}. ${eventWhen(plan)}.`;
+      return to([...admins(staff), ...byName(staff, plan.lead)], {
+        title,
+        body,
+        path: `/requests/events/${plan.id}`,
+        tag: `event-${plan.id}`,
       });
     }
   }

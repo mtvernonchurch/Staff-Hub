@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { CalendarOff, CalendarPlus, Inbox, Megaphone, Package, Palette, Settings, Share2, Wrench } from "lucide-react";
+import { CalendarOff, CalendarPlus, CalendarRange, Inbox, Megaphone, Package, Palette, Settings, Share2, Wrench } from "lucide-react";
 import { createRequestAction } from "@/app/(hub)/actions";
 import {
   createCalendarRequestAction,
+  createEventPlanAction,
   createGraphicsRequestAction,
   createMaintenanceRequestAction,
   createSocialRequestAction,
@@ -35,12 +36,15 @@ import { loadRooms, type LoadResult } from "@/lib/pco/load";
 import { SubmitButton } from "@/components/submit-button";
 import { FileDrop } from "@/components/file-drop";
 import { AwayFields } from "@/components/away-fields";
+import { EventPlanFields } from "@/components/event-plan-fields";
+import { eventPlanWaiting } from "@/lib/domain/event-plan";
 
 export const metadata = { title: "Requests" };
 
-type FormKind = "graphics" | "social" | "general" | "calendar" | "maintenance" | "supplies" | "away";
+type FormKind = "event" | "graphics" | "social" | "general" | "calendar" | "maintenance" | "supplies" | "away";
 
 const CHOICES: { kind: FormKind; label: string; hint: string; icon: typeof Palette }[] = [
+  { kind: "event", label: "Event Plan", hint: "A ministry, church-wide, or off-campus event for the Event Board", icon: CalendarRange },
   { kind: "graphics", label: "Graphics", hint: "A graphic, slide, video, or print piece made", icon: Palette },
   { kind: "social", label: "Social media post", hint: "A post on the church Facebook or Instagram", icon: Share2 },
   { kind: "general", label: "Email, text, website, or Sunday", hint: "The Weekly, a text blast, a web update, an announcement", icon: Megaphone },
@@ -64,10 +68,11 @@ export default async function RequestsPage({
   const chosen = query.notice ? null : formKind(query.new);
   const { staff, store } = await requireStaff();
   const today = chicagoToday();
-  const [requests, graphics, away, people, ministries, owner, suppliesOwner, calendarHandler, maintenanceHandler, socialHandler, approver, rooms] = await Promise.all([
+  const [requests, graphics, away, plans, people, ministries, owner, suppliesOwner, calendarHandler, maintenanceHandler, socialHandler, approver, rooms] = await Promise.all([
     store.listRequests(),
     store.listGraphicsRequests(),
     store.listTimeAway(),
+    store.listEventPlans(),
     store.listStaff(),
     store.listMinistries(),
     graphicsOwner({ store }),
@@ -84,6 +89,7 @@ export default async function RequestsPage({
   const mine = rows.filter((row) => !row.finished && namesMatch(row.requestedBy, staff.name) && !waiting.includes(row));
   const others = rows.filter((row) => !row.finished && !namesMatch(row.requestedBy, staff.name) && !waiting.includes(row));
   const finished = rows.filter((row) => row.finished).slice(0, 10);
+  const waitingPlans = plans.filter((plan) => eventPlanWaiting(plan, staff));
 
   return (
     <>
@@ -91,7 +97,7 @@ export default async function RequestsPage({
         kicker="Requests"
         icon={Inbox}
         title="Ask for help"
-        lede="Graphics, a social media post, the calendar, maintenance, office supplies, time away, the weekly email, a text, the website, or a Sunday announcement. One place, instead of a crowded inbox."
+        lede="An event plan, graphics, a social media post, the calendar, maintenance, office supplies, time away, the weekly email, a text, the website, or a Sunday announcement. One place, instead of a crowded inbox."
       />
       <Flash error={query.error} notice={query.notice} />
 
@@ -123,6 +129,7 @@ export default async function RequestsPage({
             <h2>{CHOICES.find((choice) => choice.kind === chosen)?.label}</h2>
             <Link href="/requests">Cancel</Link>
           </div>
+          {chosen === "event" ? <EventForm people={people} viewer={staff} today={todayInput} /> : null}
           {chosen === "general" ? <GeneralForm today={todayInput} /> : null}
           {chosen === "graphics" ? <GraphicsForm ministries={ministries} owner={owner} today={todayInput} requester={staff} /> : null}
           {chosen === "social" ? <SocialForm ministries={ministries} owner={socialHandler} today={todayInput} /> : null}
@@ -132,6 +139,29 @@ export default async function RequestsPage({
           {chosen === "away" ? <AwayForm people={people} approver={approver} viewer={staff} /> : null}
         </section>
       ) : null}
+
+      <section className="card" style={{ marginTop: 16 }}>
+        <div className="card-head">
+          <Heading icon={CalendarRange}>Event Board</Heading>
+          <Link href="/requests/events">Open</Link>
+        </div>
+        <p className="hint">
+          Event plans go here, from approval through wrap-up.{" "}
+          {waitingPlans.length > 0
+            ? `${waitingPlans.length} ${waitingPlans.length === 1 ? "needs" : "need"} you.`
+            : "Nothing on the board needs you right now."}
+        </p>
+        {waitingPlans.length > 0 ? (
+          <ul className="event-wait">
+            {waitingPlans.map((plan) => (
+              <li key={plan.id}>
+                <Link href={`/requests/events/${plan.id}`}>{plan.name}</Link>
+                <span>{plan.status}</span>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </section>
 
       <section className="card" style={{ marginTop: 16 }}>
         <Heading icon={Inbox}>Needs you</Heading>
@@ -274,6 +304,21 @@ export default async function RequestsPage({
         </section>
       ) : null}
     </>
+  );
+}
+
+function EventForm({ people, viewer, today }: { people: StaffMember[]; viewer: StaffMember; today: string }) {
+  const staff = people.filter((person) => person.active).map((person) => ({ name: person.name, title: person.title }));
+  return (
+    <form action={createEventPlanAction} className="stack-form">
+      <input type="hidden" name="returnTo" value="/requests?new=event" />
+      <p className="hint">
+        This goes straight onto the <Link href="/requests/events">Event Board</Link>. A room or calendar change on its own still uses{" "}
+        <Link href="/requests?new=calendar#new-request">Calendar or room</Link>. Do not promote the event or pay a deposit until it is on the calendar.
+      </p>
+      <EventPlanFields staff={staff} today={today} leadDefault={viewer.name} minDate={today} />
+      <SubmitButton className="btn btn-primary">Submit event plan</SubmitButton>
+    </form>
   );
 }
 

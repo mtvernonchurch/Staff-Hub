@@ -218,6 +218,20 @@ export class MemoryStore implements HubStore {
   async updateRequest(id: string, changes: Partial<HubData["requests"][number]>) {
     merge(this.data.requests, id, changes, "request");
   }
+  async listEventPlans() {
+    return clone(this.data.eventPlans ?? []);
+  }
+  async getEventPlan(id: string) {
+    return clone((this.data.eventPlans ?? []).find((row) => row.id === id) ?? null);
+  }
+  async createEventPlan(row: HubData["eventPlans"][number]) {
+    this.data.eventPlans ??= [];
+    this.data.eventPlans.push(clone(row));
+  }
+  async updateEventPlan(id: string, changes: Partial<HubData["eventPlans"][number]>) {
+    this.data.eventPlans ??= [];
+    merge(this.data.eventPlans, id, changes, "event plan");
+  }
   async listDocuments() {
     return clone(this.data.documents);
   }

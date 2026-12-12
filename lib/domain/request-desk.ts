@@ -173,7 +173,15 @@ export function statusTone(status: string): "new" | "working" | "review" | "chan
       return "good";
     case "Declined":
     case "Denied":
+    case "Canceled":
       return "stopped";
+    case "Submitted / Needs Approval":
+      return "review";
+    case "Approved / Booking":
+    case "On Calendar / Preparing":
+      return "working";
+    case "Wrap-Up / Done":
+      return "good";
     default:
       return "quiet";
   }

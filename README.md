@@ -60,7 +60,7 @@ If an earlier import is stuck, open the project → **Settings** → **Build and
 | Announcements | What the church or the staff need to hear |
 | Resources | Quick links, shared folders, and pinned files. Admins edit the program tiles here. The files stay in Drive |
 | Budgets | Ministry totals and staff cards. Sample numbers until BILL is connected. You only see amounts you are allowed to see |
-| Requests | One **Make a request** button: graphics or social, email/text/website/Sunday, calendar or room, maintenance, office supplies, or time away. Every request shows a status tag, who has it, and when it last changed |
+| Requests | One **Make a request** button: an Event Plan (it lands on the Event Board), graphics or social, email/text/website/Sunday, calendar or room, maintenance, office supplies, or time away. Every request shows a status tag, who has it, and when it last changed. The Event Board is under Requests |
 | Alerts | The bell at the top. Each person turns on email, phone alerts, and the weekday morning summary |
 
 On a phone the navy menu moves to the top and scrolls sideways.
