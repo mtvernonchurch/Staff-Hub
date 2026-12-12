@@ -366,6 +366,49 @@ export type PushSubscriptionRow = {
   created: string;
 };
 
+/** One event plan. The Event Board is this list, from submit through wrap-up or cancel. */
+export type EventPlan = {
+  id: string;
+  name: string;
+  lead: string;
+  requestedBy: string;
+  scope: string;
+  startDate: string;
+  endDate: string;
+  startTime: string;
+  endTime: string;
+  attendance: string;
+  minors: string;
+  purpose: string;
+  seniorPastor: boolean;
+  pastoralLeadership: boolean;
+  room: boolean;
+  roomNotes: string;
+  production: boolean;
+  productionNotes: string;
+  childcare: boolean;
+  childcareAges: string;
+  security: boolean;
+  securityNotes: string;
+  food: boolean;
+  foodNotes: string;
+  budget: boolean;
+  estimatedCost: string;
+  budgetNotes: string;
+  volunteers: boolean;
+  volunteerNotes: string;
+  registration: boolean;
+  registrationFee: string;
+  registrationCap: string;
+  registrationNotes: string;
+  status: string;
+  thankTeam: boolean;
+  receiptsIn: boolean;
+  recapSaved: boolean;
+  created: string;
+  updated: string;
+};
+
 export type HubData = {
   staff: StaffMember[];
   meetings: Meeting[];
@@ -387,6 +430,7 @@ export type HubData = {
   careNotes: CareNote[];
   openIssues: OpenIssue[];
   requests: DeskRequest[];
+  eventPlans: EventPlan[];
   documents: PinnedDocument[];
   quickLinks: QuickLink[];
   ministryBudgets: MinistryBudget[];
@@ -460,6 +504,10 @@ export interface HubStore {
   getRequest(id: string): Promise<DeskRequest | null>;
   createRequest(row: DeskRequest): Promise<void>;
   updateRequest(id: string, changes: Partial<DeskRequest>): Promise<void>;
+  listEventPlans(): Promise<EventPlan[]>;
+  getEventPlan(id: string): Promise<EventPlan | null>;
+  createEventPlan(row: EventPlan): Promise<void>;
+  updateEventPlan(id: string, changes: Partial<EventPlan>): Promise<void>;
   listDocuments(): Promise<PinnedDocument[]>;
   createDocument(row: PinnedDocument): Promise<void>;
   updateDocument(id: string, changes: Partial<PinnedDocument>): Promise<void>;

@@ -9,6 +9,7 @@ import type {
   ChecklistItem,
   ChecklistTemplateRow,
   DeskRequest,
+  EventPlan,
   CardMonth,
   CardTransaction,
   FolderLink,
@@ -828,5 +829,101 @@ export function toPushSubscription(record: Record<string, string>): PushSubscrip
     auth: cell(record, "Auth"),
     device: cell(record, "Device"),
     created: cell(record, "Created"),
+  };
+}
+
+function yesNo(value: string): string {
+  if (/^yes$/i.test(value.trim())) return "Yes";
+  if (/^no$/i.test(value.trim())) return "No";
+  return value.trim();
+}
+
+export function eventPlanCells(row: Partial<EventPlan>): Record<string, string> {
+  const cells: Record<string, string> = {};
+  if (row.id !== undefined) cells["Event Plan ID"] = row.id;
+  if (row.name !== undefined) cells["Event Name"] = row.name;
+  if (row.lead !== undefined) cells["Event Lead"] = row.lead;
+  if (row.requestedBy !== undefined) cells["Requested By"] = row.requestedBy;
+  if (row.scope !== undefined) cells.Scope = row.scope;
+  if (row.startDate !== undefined) cells["Start Date"] = row.startDate;
+  if (row.endDate !== undefined) cells["End Date"] = row.endDate;
+  if (row.startTime !== undefined) cells["Start Time"] = row.startTime;
+  if (row.endTime !== undefined) cells["End Time"] = row.endTime;
+  if (row.attendance !== undefined) cells["Expected Attendance"] = row.attendance;
+  if (row.minors !== undefined) cells.Minors = row.minors;
+  if (row.purpose !== undefined) cells.Purpose = row.purpose;
+  if (row.seniorPastor !== undefined) cells["Senior Pastor Check"] = formatBool(row.seniorPastor);
+  if (row.pastoralLeadership !== undefined) cells["Pastoral Leadership Check"] = formatBool(row.pastoralLeadership);
+  if (row.room !== undefined) cells.Room = formatBool(row.room);
+  if (row.roomNotes !== undefined) cells["Room Notes"] = row.roomNotes;
+  if (row.production !== undefined) cells.Production = formatBool(row.production);
+  if (row.productionNotes !== undefined) cells["Production Notes"] = row.productionNotes;
+  if (row.childcare !== undefined) cells.Childcare = formatBool(row.childcare);
+  if (row.childcareAges !== undefined) cells["Childcare Ages"] = row.childcareAges;
+  if (row.security !== undefined) cells.Security = formatBool(row.security);
+  if (row.securityNotes !== undefined) cells["Security Notes"] = row.securityNotes;
+  if (row.food !== undefined) cells.Food = formatBool(row.food);
+  if (row.foodNotes !== undefined) cells["Food Notes"] = row.foodNotes;
+  if (row.budget !== undefined) cells.Budget = formatBool(row.budget);
+  if (row.estimatedCost !== undefined) cells["Estimated Cost"] = row.estimatedCost;
+  if (row.budgetNotes !== undefined) cells["Budget Notes"] = row.budgetNotes;
+  if (row.volunteers !== undefined) cells.Volunteers = formatBool(row.volunteers);
+  if (row.volunteerNotes !== undefined) cells["Volunteer Notes"] = row.volunteerNotes;
+  if (row.registration !== undefined) cells.Registration = formatBool(row.registration);
+  if (row.registrationFee !== undefined) cells["Registration Fee"] = row.registrationFee;
+  if (row.registrationCap !== undefined) cells["Registration Cap"] = row.registrationCap;
+  if (row.registrationNotes !== undefined) cells["Registration Notes"] = row.registrationNotes;
+  if (row.status !== undefined) cells.Status = row.status;
+  if (row.thankTeam !== undefined) cells["Thank Team"] = formatBool(row.thankTeam);
+  if (row.receiptsIn !== undefined) cells["Receipts In"] = formatBool(row.receiptsIn);
+  if (row.recapSaved !== undefined) cells["Recap Saved"] = formatBool(row.recapSaved);
+  if (row.created !== undefined) cells.Created = row.created;
+  if (row.updated !== undefined) cells.Updated = row.updated;
+  return cells;
+}
+
+export function toEventPlan(record: Record<string, string>): EventPlan | null {
+  const id = cell(record, "Event Plan ID");
+  if (!id) return null;
+  return {
+    id,
+    name: cell(record, "Event Name"),
+    lead: cell(record, "Event Lead"),
+    requestedBy: cell(record, "Requested By"),
+    scope: cell(record, "Scope"),
+    startDate: cell(record, "Start Date"),
+    endDate: cell(record, "End Date"),
+    startTime: cell(record, "Start Time"),
+    endTime: cell(record, "End Time"),
+    attendance: cell(record, "Expected Attendance"),
+    minors: yesNo(cell(record, "Minors")),
+    purpose: cell(record, "Purpose"),
+    seniorPastor: parseBool(cell(record, "Senior Pastor Check")),
+    pastoralLeadership: parseBool(cell(record, "Pastoral Leadership Check")),
+    room: parseBool(cell(record, "Room")),
+    roomNotes: cell(record, "Room Notes"),
+    production: parseBool(cell(record, "Production")),
+    productionNotes: cell(record, "Production Notes"),
+    childcare: parseBool(cell(record, "Childcare")),
+    childcareAges: cell(record, "Childcare Ages"),
+    security: parseBool(cell(record, "Security")),
+    securityNotes: cell(record, "Security Notes"),
+    food: parseBool(cell(record, "Food")),
+    foodNotes: cell(record, "Food Notes"),
+    budget: parseBool(cell(record, "Budget")),
+    estimatedCost: cell(record, "Estimated Cost"),
+    budgetNotes: cell(record, "Budget Notes"),
+    volunteers: parseBool(cell(record, "Volunteers")),
+    volunteerNotes: cell(record, "Volunteer Notes"),
+    registration: parseBool(cell(record, "Registration")),
+    registrationFee: cell(record, "Registration Fee"),
+    registrationCap: cell(record, "Registration Cap"),
+    registrationNotes: cell(record, "Registration Notes"),
+    status: cell(record, "Status") || "Submitted / Needs Approval",
+    thankTeam: parseBool(cell(record, "Thank Team")),
+    receiptsIn: parseBool(cell(record, "Receipts In")),
+    recapSaved: parseBool(cell(record, "Recap Saved")),
+    created: cell(record, "Created"),
+    updated: cell(record, "Updated"),
   };
 }

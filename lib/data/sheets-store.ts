@@ -7,6 +7,7 @@ import type {
   CareNote,
   ChecklistItem,
   DeskRequest,
+  EventPlan,
   FolderLink,
   GraphicsRequest,
   GraphicsVersion,
@@ -35,6 +36,7 @@ import {
   careNoteCells,
   checklistCells,
   documentCells,
+  eventPlanCells,
   folderCells,
   graphicsCells,
   graphicsVersionCells,
@@ -54,6 +56,7 @@ import {
   toCardAction,
   toChecklist,
   toDocument,
+  toEventPlan,
   toCardMonth,
   toCardTransaction,
   toFolder,
@@ -463,6 +466,26 @@ export class SheetsStore implements HubStore {
     const cells = requestCells(changes);
     delete cells["Request ID"];
     await this.patch("Requests", "Request ID", id, cells);
+  }
+  async listEventPlans() {
+    await this.api.ensureTab("Event Plans", [...COLUMNS.eventPlans]);
+    this.cache.delete("Event Plans");
+    return (await this.records("Event Plans", COLUMNS.eventPlans)).map(toEventPlan).filter((row) => row !== null);
+  }
+  async getEventPlan(id: string) {
+    return (await this.listEventPlans()).find((row) => row.id === id) ?? null;
+  }
+  async createEventPlan(row: EventPlan) {
+    await this.api.ensureTab("Event Plans", [...COLUMNS.eventPlans]);
+    this.cache.delete("Event Plans");
+    await this.append("Event Plans", COLUMNS.eventPlans, eventPlanCells(row));
+  }
+  async updateEventPlan(id: string, changes: Partial<EventPlan>) {
+    await this.api.ensureTab("Event Plans", [...COLUMNS.eventPlans]);
+    this.cache.delete("Event Plans");
+    const cells = eventPlanCells(changes);
+    delete cells["Event Plan ID"];
+    await this.patch("Event Plans", "Event Plan ID", id, cells);
   }
   async listDocuments() {
     return (await this.records("Documents", COLUMNS.documents)).map(toDocument).filter((row) => row !== null);

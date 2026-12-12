@@ -7,6 +7,7 @@ import { safeReturnTo, withQuery } from "@/lib/domain/links";
 import { HubError } from "@/lib/hub-error";
 import { acknowledgeStaffPin, createStaffPin, deleteStaffPin, updateStaffPin } from "@/lib/services/pins";
 import { createCalendarRequest, createMaintenanceRequest, createSocialRequest } from "@/lib/services/hub";
+import { createEventPlan, updateEventPlan } from "@/lib/services/event-plans";
 import { requestFileFromForm } from "@/lib/graphics/request-file";
 import { deliverGraphicsMessage, deliverGraphicsRequest, graphicsMailReady, graphicsRequestTo } from "@/lib/graphics/deliver";
 import { publishApprovedFiles } from "@/lib/graphics/publish";
@@ -427,6 +428,70 @@ export async function addTimeAwayToCalendarAction(formData: FormData) {
     const { staff, store } = await requireStaff();
     const result = await addTimeAwayToCalendar({ store, actor: staff, calendar: timeOffCalendar(store) }, field(formData, "id"));
     if (!result.added) throw new HubError(result.problem ?? "It couldn't be added to the calendar.");
+  });
+}
+
+function checked(formData: FormData, name: string): boolean {
+  return field(formData, name) === "yes";
+}
+
+function eventPlanInput(formData: FormData) {
+  return {
+    name: field(formData, "name"),
+    lead: field(formData, "lead"),
+    scope: field(formData, "scope"),
+    startDate: field(formData, "startDate"),
+    endDate: field(formData, "endDate"),
+    startTime: field(formData, "startTime"),
+    endTime: field(formData, "endTime"),
+    attendance: field(formData, "attendance"),
+    minors: field(formData, "minors"),
+    purpose: field(formData, "purpose"),
+    seniorPastor: checked(formData, "seniorPastor"),
+    pastoralLeadership: checked(formData, "pastoralLeadership"),
+    room: checked(formData, "room"),
+    roomNotes: field(formData, "roomNotes"),
+    production: checked(formData, "production"),
+    productionNotes: field(formData, "productionNotes"),
+    childcare: checked(formData, "childcare"),
+    childcareAges: field(formData, "childcareAges"),
+    security: checked(formData, "security"),
+    securityNotes: field(formData, "securityNotes"),
+    food: checked(formData, "food"),
+    foodNotes: field(formData, "foodNotes"),
+    budget: checked(formData, "budget"),
+    estimatedCost: field(formData, "estimatedCost"),
+    budgetNotes: field(formData, "budgetNotes"),
+    volunteers: checked(formData, "volunteers"),
+    volunteerNotes: field(formData, "volunteerNotes"),
+    registration: checked(formData, "registration"),
+    registrationFee: field(formData, "registrationFee"),
+    registrationCap: field(formData, "registrationCap"),
+    registrationNotes: field(formData, "registrationNotes"),
+  };
+}
+
+export async function createEventPlanAction(formData: FormData) {
+  const returnTo = safeReturnTo(formData.get("returnTo"), "/requests?new=event");
+  await run(returnTo, "Event Plan sent.", async () => {
+    const { staff, store } = await requireStaff();
+    const row = await createEventPlan({ store, actor: staff }, eventPlanInput(formData));
+    redirect(withQuery(`/requests/events/${row.id}`, "notice", "Event Plan sent. It is on the Event Board for approval."));
+  });
+}
+
+export async function updateEventPlanAction(formData: FormData) {
+  const id = field(formData, "id");
+  const returnTo = safeReturnTo(formData.get("returnTo"), `/requests/events/${id}`);
+  await run(returnTo, "Event Plan saved.", async () => {
+    const { staff, store } = await requireStaff();
+    await updateEventPlan({ store, actor: staff }, id, {
+      ...eventPlanInput(formData),
+      status: field(formData, "status"),
+      thankTeam: checked(formData, "thankTeam"),
+      receiptsIn: checked(formData, "receiptsIn"),
+      recapSaved: checked(formData, "recapSaved"),
+    });
   });
 }
 
