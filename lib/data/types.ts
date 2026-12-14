@@ -409,7 +409,7 @@ export type EventPlan = {
   updated: string;
 };
 
-/** One outside group's request to present on a Sunday. The Presentation Board is this list. */
+/** One outside group's Sunday Service Presentation request. */
 export type PresentationRequest = {
   id: string;
   organization: string;
@@ -418,8 +418,8 @@ export type PresentationRequest = {
   contactPhone: string;
   relationship: string;
   relationshipOther: string;
-  sundays: string;
-  backupDate: string;
+  firstChoice: string;
+  alternateChoice: string;
   service: string;
   asks: string;
   stageMinutes: string;

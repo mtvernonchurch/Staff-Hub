@@ -360,7 +360,7 @@ An outside group (a mission partner, ministry partner, or event partner) can ask
 
 Pastoral Leadership decides, including stage time. The form asks for at least 4 weeks' notice. A Sunday inside that window shows a warning and can still be sent. The request is stored with Short Notice so the board shows it.
 
-Submissions land on the Presentation Board at `/requests/presentations`. Staff copy the public link from that board and from the Requests page. The board is open to anyone with the Admin role, anyone whose Title contains Pastor (that is how the Staff tab represents Pastoral Leadership and the Executive Pastor), and anyone named in Hub Settings `Presentation Reviewers` (names or emails, separated by commas). That setting adds people. It does not hide the board from admins or pastors.
+Submissions land on the Sunday Service Presentation board at `/requests/presentations`. Staff copy the public link from that board and from the Requests page. The board is open to anyone with the Admin role, anyone whose Title contains Pastor (that is how the Staff tab represents Pastoral Leadership and the Executive Pastor), and anyone named in Hub Settings `Presentation Reviewers` (names or emails, separated by commas). That setting adds people. It does not hide the board from admins or pastors.
 
 Stages are Submitted, Approved, Declined, and Scheduled. Approved and Scheduled record the Sunday and the minutes (0 for a slide or table with no one on stage). Staff can add notes. The hub does not email the outside group. A person replies from their own account.
 

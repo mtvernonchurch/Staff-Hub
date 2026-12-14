@@ -213,8 +213,8 @@ export const COLUMNS = {
     "Contact Phone",
     "Relationship",
     "Relationship Detail",
-    "Sundays",
-    "Backup Date",
+    "First Choice",
+    "Alternate Choice",
     "Service",
     "Asks",
     "Stage Minutes",
@@ -275,6 +275,16 @@ export const COLUMNS = {
 export const CALENDAR_CHECK_ALIASES: Record<string, readonly string[]> = {
   "The Weekly": ["Email"],
   Social: ["Socials"],
+};
+
+/**
+ * A Presentation Requests tab created before the two date fields were named
+ * First Choice and Alternate Choice. The hub keeps those columns and still
+ * reads and writes them. It does not add a second pair of headers.
+ */
+export const PRESENTATION_COLUMN_ALIASES: Record<string, readonly string[]> = {
+  "First Choice": ["Sundays"],
+  "Alternate Choice": ["Backup Date"],
 };
 
 export function normalizeHeader(header: string): string {

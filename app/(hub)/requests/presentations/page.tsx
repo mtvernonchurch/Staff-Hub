@@ -11,7 +11,7 @@ import { siteUrl } from "@/lib/notify/config";
 import { requireStaff } from "@/lib/session";
 import { presentationNotifySetting, presentationReviewers } from "@/lib/services/presentation-requests";
 
-export const metadata = { title: "Presentation Board" };
+export const metadata = { title: "Sunday Service Presentation" };
 
 export default async function PresentationBoardPage({
   searchParams,
@@ -35,7 +35,7 @@ export default async function PresentationBoardPage({
       <PageHeader
         kicker="Requests"
         icon={Mic}
-        title="Presentation Board"
+        title="Sunday Service Presentation"
         lede="Outside groups ask here to present on a Sunday. Pastoral Leadership decides, including stage time. The hub does not email the group."
       />
       <Flash error={query.error} notice={query.notice} />

@@ -172,7 +172,7 @@ export default async function RequestsPage({
 
       <section className="card" style={{ marginTop: 16 }}>
         <div className="card-head">
-          <Heading icon={Mic}>Presentation Board</Heading>
+          <Heading icon={Mic}>Sunday Service Presentation</Heading>
           <Link href="/requests/presentations">Open</Link>
         </div>
         <p className="hint">

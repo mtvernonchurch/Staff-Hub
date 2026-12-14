@@ -62,8 +62,8 @@ function input(overrides: Partial<PresentationFormInput> = {}): PresentationForm
     contactPhone: "662-555-0148",
     relationship: "Mission partner",
     relationshipOther: "",
-    sundays: [iso(primary)],
-    backupDate: iso(backup),
+    firstChoice: iso(primary),
+    alternateChoice: iso(backup),
     service: "9:00 a.m.",
     asks: ["Stage time"],
     stageMinutes: "4",
@@ -93,22 +93,29 @@ describe("presentation lead time", () => {
     expect(presentationLeadTimeNotice(["", iso(addUtcDays(sunday, 21))], sunday)).toMatch(/still send/);
   });
 
-  it("keeps a short Sunday and still builds the request", () => {
+  it("warns when the first choice or the alternate is inside 4 weeks", () => {
     const onTime = presentationDraft(input(), today);
     expect(onTime.shortNotice).toBe(false);
-    expect(onTime.sundays).toBe(formatUsDate(primary));
+    expect(onTime.firstChoice).toBe(formatUsDate(primary));
+    expect(onTime.alternateChoice).toBe(formatUsDate(backup));
     expect(onTime.contactEmail).toBe("quinn@harborlane.example");
-    const early = presentationDraft(input({ sundays: [iso(soon)], backupDate: iso(addUtcDays(soon, 14)) }), today);
+    const early = presentationDraft(input({ firstChoice: iso(soon), alternateChoice: iso(addUtcDays(soon, 14)) }), today);
     expect(early.shortNotice).toBe(true);
+    const alternateSoon = presentationDraft(input({ firstChoice: iso(primary), alternateChoice: iso(soon) }), today);
+    expect(alternateSoon.shortNotice).toBe(true);
+    const firstOnly = presentationDraft(input({ alternateChoice: "" }), today);
+    expect(firstOnly.alternateChoice).toBe("");
+    expect(firstOnly.shortNotice).toBe(false);
   });
 });
 
 describe("presentation validation", () => {
-  it("rejects a weekday, a past Sunday, a missing backup, and a repeated Sunday", () => {
-    expect(() => presentationDraft(input({ sundays: ["2026-12-16"] }), today)).toThrow(/Sunday/);
-    expect(() => presentationDraft(input({ sundays: ["2026-12-06"] }), today)).toThrow(/passed/);
-    expect(() => presentationDraft(input({ backupDate: "" }), today)).toThrow(/backup/i);
-    expect(() => presentationDraft(input({ backupDate: iso(primary) }), today)).toThrow(/different date/);
+  it("rejects a weekday, a past Sunday, and an alternate that matches the first choice", () => {
+    expect(() => presentationDraft(input({ firstChoice: "2026-12-16" }), today)).toThrow(/Sunday/);
+    expect(() => presentationDraft(input({ firstChoice: "2026-12-06" }), today)).toThrow(/passed/);
+    expect(() => presentationDraft(input({ firstChoice: "" }), today)).toThrow(/first choice/i);
+    expect(() => presentationDraft(input({ alternateChoice: iso(primary) }), today)).toThrow(/different Sunday/);
+    expect(() => presentationDraft(input({ alternateChoice: "2026-12-16" }), today)).toThrow(/Sunday/);
   });
 
   it("requires the privacy note, a real email, stage minutes, and the Other explanation", () => {
@@ -219,7 +226,7 @@ describe("presentation board access and alerts", () => {
           sent.push({ to: message.to, body: message.body });
         },
       },
-      { ...input({ sundays: [iso(soon)], backupDate: iso(addUtcDays(soon, 14)) }), honeypot: "", openedAt: opened(now) },
+      { ...input({ firstChoice: iso(soon), alternateChoice: iso(addUtcDays(soon, 14)) }), honeypot: "", openedAt: opened(now) },
     );
     expect(row.shortNotice).toBe(true);
     expect(row.status).toBe("Submitted");
@@ -327,6 +334,29 @@ describe("presentation sheet and public routes", () => {
       notes: "On the run of show.",
     });
     expect((await store.getPresentationRequest(row.id))?.status).toBe("Scheduled");
+    expect((await store.getPresentationRequest(row.id))?.firstChoice).toBe(formatUsDate(primary));
+  });
+
+  it("reads a tab that still has Sundays and Backup Date without adding new date columns", async () => {
+    const fake = new FakeSheets({
+      "Presentation Requests": [
+        ["Presentation ID", "Organization", "Sundays", "Backup Date", "Status"],
+        ["pre_old", "Old Tab Mission", "1/17/2027, 1/24/2027", "", "Submitted"],
+        ["pre_backup", "Backup Mission", "2/7/2027", "2/14/2027", "Submitted"],
+      ],
+    });
+    const store = new SheetsStore(fake);
+    const comma = await store.getPresentationRequest("pre_old");
+    expect(comma?.firstChoice).toBe("1/17/2027");
+    expect(comma?.alternateChoice).toBe("1/24/2027");
+    const named = await store.getPresentationRequest("pre_backup");
+    expect(named?.firstChoice).toBe("2/7/2027");
+    expect(named?.alternateChoice).toBe("2/14/2027");
+    const headers = fake.grids["Presentation Requests"][0];
+    expect(headers).toContain("Sundays");
+    expect(headers).toContain("Backup Date");
+    expect(headers).not.toContain("First Choice");
+    expect(headers).not.toContain("Alternate Choice");
   });
 
   it("lets the public form and its submit through, and nothing else", () => {

@@ -110,7 +110,7 @@ async function notifyStaff(deps: SubmitDeps, row: PresentationRequest): Promise<
   try {
     await deps.send({
       to,
-      subject: `Presentation request: ${row.organization}`,
+      subject: `Sunday Service Presentation: ${row.organization}`,
       body: presentationAlertBody(row),
       row,
     });

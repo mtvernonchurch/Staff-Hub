@@ -50,7 +50,7 @@ export const PRESENTATION_RATE_MAX = 5;
 export const PRESENTATION_RATE_WINDOW_MS = 60 * 60 * 1000;
 
 export const LEAD_TIME_WARNING =
-  "This Sunday is under 4 weeks away. Pastoral Leadership asks outside groups to write at least 4 weeks ahead. You can still send this request. A person from Mt Vernon will follow up, and sending the form does not approve anything.";
+  "This date is under 4 weeks away. Pastoral Leadership asks outside groups to write at least 4 weeks ahead. You can still send this request. A person from Mt Vernon will follow up, and sending the form does not approve anything.";
 
 export const SPAM_MESSAGE = "That submission didn't go through. Please wait a moment and send the form again.";
 export const RATE_MESSAGE = "Too many requests from this network. Please wait about an hour and try again.";
@@ -132,8 +132,8 @@ export type PresentationFormInput = {
   contactPhone: string;
   relationship: string;
   relationshipOther: string;
-  sundays: string[];
-  backupDate: string;
+  firstChoice: string;
+  alternateChoice: string;
   service: string;
   asks: string[];
   stageMinutes: string;
@@ -189,9 +189,9 @@ export function isPresentationStage(value: string): value is PresentationStage {
 }
 
 /**
- * A non-blocking note when the earliest upcoming requested Sunday is inside
- * 4 weeks. A Sunday exactly 28 days out is on time. Past dates are ignored
- * here; the form rejects them on its own.
+ * A non-blocking note when the first choice or the alternate is inside 4 weeks.
+ * A date exactly 28 days out is on time. Past dates are ignored here; the form
+ * rejects them on its own.
  */
 export function presentationLeadTimeNotice(dates: string[], today: Date | string): string | null {
   const todayDate = today instanceof Date ? today : parseSheetDate(today);
@@ -282,9 +282,9 @@ export function presentationDraft(input: PresentationFormInput, today: Date): Pr
     input.relationship === "Other"
       ? required(input.relationshipOther, 160, "the relationship", "Say how your group is connected to Mt Vernon.")
       : "";
-  const sundays = uniqueSundays(input.sundays, today);
-  const backupDate = requireSunday(input.backupDate, "The backup date", today);
-  if (sundays.includes(backupDate)) throw new HubError("The backup Sunday needs to be a different date.");
+  const firstChoice = requireSunday(input.firstChoice, "The first choice", today);
+  const alternateChoice = input.alternateChoice.trim() ? requireSunday(input.alternateChoice, "The alternate choice", today) : "";
+  if (alternateChoice && alternateChoice === firstChoice) throw new HubError("The alternate choice needs to be a different Sunday.");
   if (!(PRESENTATION_SERVICES as readonly string[]).includes(input.service)) {
     throw new HubError("Choose the 9:00 a.m. service, the 11:00 a.m. service, or both.");
   }
@@ -314,8 +314,8 @@ export function presentationDraft(input: PresentationFormInput, today: Date): Pr
     contactPhone,
     relationship: input.relationship,
     relationshipOther,
-    sundays: sundays.join(", "),
-    backupDate,
+    firstChoice,
+    alternateChoice,
     service: input.service,
     asks: asks.join(", "),
     stageMinutes: stageTime ? stageMinutes : "",
@@ -325,7 +325,7 @@ export function presentationDraft(input: PresentationFormInput, today: Date): Pr
     needs: needs.join(", "),
     needsOther,
     videoLink,
-    shortNotice: presentationLeadTimeNotice(sundays, today) !== null,
+    shortNotice: presentationLeadTimeNotice([firstChoice, alternateChoice], today) !== null,
   };
 }
 
@@ -370,19 +370,16 @@ export function presentationNotifyAddress(setting: string, env: Record<string, s
   return "";
 }
 
-export function presentationWhen(row: Pick<PresentationRequest, "sundays" | "backupDate" | "service">): string {
-  const days = row.sundays
-    .split(",")
-    .map((day) => formatFriendly(day.trim()))
-    .filter(Boolean);
-  const backup = row.backupDate ? `backup ${formatFriendly(row.backupDate)}` : "";
-  return [days.join(", "), backup, row.service].filter(Boolean).join(" · ");
+export function presentationWhen(row: Pick<PresentationRequest, "firstChoice" | "alternateChoice" | "service">): string {
+  const first = row.firstChoice ? `First choice ${formatFriendly(row.firstChoice)}` : "";
+  const alternate = row.alternateChoice ? `Alternate ${formatFriendly(row.alternateChoice)}` : "";
+  return [first, alternate, row.service].filter(Boolean).join(" · ");
 }
 
 export function sortPresentations(rows: PresentationRequest[]): PresentationRequest[] {
   return [...rows].sort((a, b) => {
-    const aTime = parseSheetDate(a.sundays.split(",")[0] ?? "")?.getTime() ?? 0;
-    const bTime = parseSheetDate(b.sundays.split(",")[0] ?? "")?.getTime() ?? 0;
+    const aTime = parseSheetDate(a.firstChoice)?.getTime() ?? 0;
+    const bTime = parseSheetDate(b.firstChoice)?.getTime() ?? 0;
     return aTime - bTime || a.organization.localeCompare(b.organization);
   });
 }
@@ -418,10 +415,11 @@ export const PRESENTATION_FILE_LABELS: Record<string, string> = {
 
 export function presentationAlertBody(row: PresentationRequest): string {
   const lines = [
-    `${row.organization} asked to present during a Sunday service.`,
+    `${row.organization} sent a Sunday Service Presentation request.`,
     presentationWhen(row),
-    `Asking for: ${row.asks}${row.stageMinutes ? ` (${row.stageMinutes} minutes)` : ""}.`,
+    `Asking for: ${row.asks}.`,
   ];
+  if (row.stageMinutes) lines.push(`Presentation length: ${row.stageMinutes} minutes.`);
   if (row.speaker) lines.push(`Who would speak: ${row.speaker}`);
   if (row.shortNotice) lines.push("The requested Sunday is under the 4 weeks Pastoral Leadership asks for.");
   lines.push("", row.summary, `Next step they would ask: ${row.nextStep}`, "");
@@ -441,15 +439,6 @@ function optional(value: string, max: number, label: string): string {
   const trimmed = value.trim();
   if (trimmed.length > max) throw new HubError(`Keep ${label} under ${max.toLocaleString("en-US")} characters.`);
   return trimmed;
-}
-
-function uniqueSundays(values: string[], today: Date): string[] {
-  const filled = values.map((value) => value.trim()).filter(Boolean);
-  if (filled.length === 0) throw new HubError("Choose at least one Sunday.");
-  if (filled.length > 3) throw new HubError("List up to three Sundays.");
-  const sheets = filled.map((value) => requireSunday(value, "Each Sunday", today));
-  if (new Set(sheets).size !== sheets.length) throw new HubError("List each Sunday once.");
-  return sheets;
 }
 
 function requireSunday(value: string, label: string, today: Date): string {

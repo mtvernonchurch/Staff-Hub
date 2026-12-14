@@ -18,7 +18,7 @@ import { statusTone } from "@/lib/domain/request-desk";
 import { requireStaff } from "@/lib/session";
 import { presentationReviewers } from "@/lib/services/presentation-requests";
 
-export const metadata = { title: "Presentation request" };
+export const metadata = { title: "Sunday Service Presentation" };
 
 export default async function PresentationRequestPage({
   params,
@@ -38,10 +38,10 @@ export default async function PresentationRequestPage({
 
   return (
     <>
-      <PageHeader kicker="Presentation Board" icon={Mic} title={row.organization} lede={presentationWhen(row)} />
+      <PageHeader kicker="Sunday Service Presentation" icon={Mic} title={row.organization} lede={presentationWhen(row)} />
       <Flash error={query.error} notice={query.notice} />
       <p className="button-row">
-        <Link href="/requests/presentations">Back to the Presentation Board</Link>
+        <Link href="/requests/presentations">Back to Sunday Service Presentations</Link>
       </p>
       {row.shortNotice ? (
         <p className="banner banner-warn" role="status">
@@ -72,10 +72,11 @@ export default async function PresentationRequestPage({
           </div>
           <div>
             <dt>Asking for</dt>
-            <dd>
-              {row.asks}
-              {row.stageMinutes ? ` · ${row.stageMinutes} minutes` : ""}
-            </dd>
+            <dd>{row.asks}</dd>
+          </div>
+          <div>
+            <dt>Presentation length</dt>
+            <dd>{row.stageMinutes ? `${row.stageMinutes} minutes` : "—"}</dd>
           </div>
           <div>
             <dt>Who would speak</dt>

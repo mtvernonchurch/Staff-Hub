@@ -15,14 +15,10 @@ import {
 } from "@/lib/domain/presentation-request";
 
 export function PresentationForm({ today, openedAt, error }: { today: string; openedAt: string; error?: string }) {
-  const [sundays, setSundays] = useState(["", "", ""]);
-  const [backup, setBackup] = useState("");
+  const [firstChoice, setFirstChoice] = useState("");
+  const [alternateChoice, setAlternateChoice] = useState("");
   const [pending, setPending] = useState(false);
-  const notice = presentationLeadTimeNotice(sundays, today);
-
-  function setSunday(index: number, value: string) {
-    setSundays((current) => current.map((item, i) => (i === index ? value : item)));
-  }
+  const notice = presentationLeadTimeNotice([firstChoice, alternateChoice], today);
 
   return (
     <form
@@ -74,21 +70,16 @@ export function PresentationForm({ today, openedAt, error }: { today: string; op
       </label>
 
       <fieldset className="field">
-        <legend>Sunday or Sundays you are asking for</legend>
+        <legend>Sunday</legend>
         <label className="field">
-          First Sunday
-          <input name="sunday" type="date" required value={sundays[0]} onChange={(event) => setSunday(0, event.target.value)} />
-          {sundayHint(sundays[0], today) ? <span className="warn">{sundayHint(sundays[0], today)}</span> : null}
+          First choice
+          <input name="firstChoice" type="date" required value={firstChoice} onChange={(event) => setFirstChoice(event.target.value)} />
+          {sundayHint(firstChoice, today) ? <span className="warn">{sundayHint(firstChoice, today)}</span> : null}
         </label>
         <label className="field">
-          Another Sunday, if you have one
-          <input name="sunday2" type="date" value={sundays[1]} onChange={(event) => setSunday(1, event.target.value)} />
-          {sundayHint(sundays[1], today) ? <span className="warn">{sundayHint(sundays[1], today)}</span> : null}
-        </label>
-        <label className="field">
-          A third Sunday, if you need it
-          <input name="sunday3" type="date" value={sundays[2]} onChange={(event) => setSunday(2, event.target.value)} />
-          {sundayHint(sundays[2], today) ? <span className="warn">{sundayHint(sundays[2], today)}</span> : null}
+          Alternate choice
+          <input name="alternateChoice" type="date" value={alternateChoice} onChange={(event) => setAlternateChoice(event.target.value)} />
+          {sundayHint(alternateChoice, today) ? <span className="warn">{sundayHint(alternateChoice, today)}</span> : null}
         </label>
       </fieldset>
       {notice ? (
@@ -96,11 +87,6 @@ export function PresentationForm({ today, openedAt, error }: { today: string; op
           {notice}
         </p>
       ) : null}
-      <label className="field">
-        Backup Sunday
-        <input name="backupDate" type="date" required value={backup} onChange={(event) => setBackup(event.target.value)} />
-        {sundayHint(backup, today) ? <span className="warn">{sundayHint(backup, today)}</span> : null}
-      </label>
 
       <fieldset className="field">
         <legend>Service</legend>
@@ -124,8 +110,8 @@ export function PresentationForm({ today, openedAt, error }: { today: string; op
         </div>
       </fieldset>
       <label className="field">
-        Minutes of stage time
-        <span>Required if you ask for stage time. Up to 30 minutes.</span>
+        Presentation length
+        <span>Presentations are generally under 5 minutes.</span>
         <input name="stageMinutes" inputMode="numeric" maxLength={2} />
       </label>
       <label className="field">

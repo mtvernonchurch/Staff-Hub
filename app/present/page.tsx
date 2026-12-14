@@ -3,7 +3,7 @@ import { PRESENTATION_PRIVACY_NOTE, formOpenedAt } from "@/lib/domain/presentati
 import { chicagoToday, formatUsDate, toInputDate } from "@/lib/domain/dates";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Presentation request" };
+export const metadata = { title: "Sunday Service Presentation" };
 
 export default async function PresentationRequestPage({
   searchParams,
@@ -17,7 +17,7 @@ export default async function PresentationRequestPage({
     <main className="sign-in present-page">
       <section className="sign-card present-card">
         <p className="kicker">Mt Vernon Church · Columbus</p>
-        <h1>Ask to present on a Sunday</h1>
+        <h1>Sunday Service Presentation</h1>
         <p>
           This form is for an outside group: a mission partner, a ministry partner, or an event partner. Pastoral Leadership decides
           whether the group presents during a Sunday service, including any stage time. Ask in writing at least 4 weeks ahead.

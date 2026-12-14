@@ -938,8 +938,8 @@ export function presentationCells(row: Partial<PresentationRequest>): Record<str
   if (row.contactPhone !== undefined) cells["Contact Phone"] = row.contactPhone;
   if (row.relationship !== undefined) cells.Relationship = row.relationship;
   if (row.relationshipOther !== undefined) cells["Relationship Detail"] = row.relationshipOther;
-  if (row.sundays !== undefined) cells.Sundays = row.sundays;
-  if (row.backupDate !== undefined) cells["Backup Date"] = row.backupDate;
+  if (row.firstChoice !== undefined) cells["First Choice"] = row.firstChoice;
+  if (row.alternateChoice !== undefined) cells["Alternate Choice"] = row.alternateChoice;
   if (row.service !== undefined) cells.Service = row.service;
   if (row.asks !== undefined) cells.Asks = row.asks;
   if (row.stageMinutes !== undefined) cells["Stage Minutes"] = row.stageMinutes;
@@ -960,6 +960,17 @@ export function presentationCells(row: Partial<PresentationRequest>): Record<str
   return cells;
 }
 
+/** First Choice / Alternate Choice, or the earlier Sundays / Backup Date headers. */
+function readPresentationDates(record: Record<string, string>): { firstChoice: string; alternateChoice: string } {
+  const firstRaw = cell(record, "First Choice", ["Sundays"]);
+  const alternateRaw = cell(record, "Alternate Choice", ["Backup Date"]);
+  const parts = firstRaw
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean);
+  return { firstChoice: parts[0] ?? "", alternateChoice: alternateRaw.trim() || parts[1] || "" };
+}
+
 export function toPresentationRequest(record: Record<string, string>): PresentationRequest | null {
   const id = cell(record, "Presentation ID");
   if (!id) return null;
@@ -971,8 +982,7 @@ export function toPresentationRequest(record: Record<string, string>): Presentat
     contactPhone: cell(record, "Contact Phone"),
     relationship: cell(record, "Relationship"),
     relationshipOther: cell(record, "Relationship Detail"),
-    sundays: cell(record, "Sundays"),
-    backupDate: cell(record, "Backup Date"),
+    ...readPresentationDates(record),
     service: cell(record, "Service"),
     asks: cell(record, "Asks"),
     stageMinutes: cell(record, "Stage Minutes"),

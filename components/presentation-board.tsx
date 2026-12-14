@@ -49,7 +49,7 @@ function CardList({ rows }: { rows: PresentationRequest[] }) {
               <p className="event-when">{presentationWhen(row)}</p>
               <p className="meta">
                 <span>{row.contactName}</span>
-                {row.stageMinutes ? <span>{row.stageMinutes} min asked</span> : null}
+                {row.stageMinutes ? <span>{row.stageMinutes} min presentation</span> : null}
                 {row.status === "Approved" || row.status === "Scheduled" ? (
                   <span>{row.approvedMinutes ? `${row.approvedMinutes} min approved` : "Minutes not set"}</span>
                 ) : null}
