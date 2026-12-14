@@ -156,6 +156,56 @@ export function leadTimeNotice(scope: string, start: string, today: Date | strin
   return `This date is inside the ${spec.weeks}-week lead time for ${spec.short}. Last-minute items go to Monday staff meeting.`;
 }
 
+export const QUARTERLY_PLAN_NOTE =
+  "Ministries submit Event Plans for a quarter by the first day of the quarter before it: January 1 for April–June, April 1 for July–September, July 1 for October–December, and October 1 for January–March of the following year. An Easter Bash in April is due by January 1.";
+
+export const QUARTERLY_DEADLINE_NOTICE =
+  "This event is past the quarterly deadline. Raise it at the Monday staff meeting.";
+
+/** Shown with the lead-time notice, which already points to Monday staff meeting. */
+export const QUARTERLY_DEADLINE_ALSO_NOTICE = "This event is also past the quarterly deadline.";
+
+/**
+ * The day an Event Plan for this date is due: the first day of the quarter
+ * before the one the event falls in. January–March is due October 1 of the
+ * year before. A blank or impossible date has no deadline.
+ */
+export function quarterSubmissionDeadline(start: string): Date | null {
+  const day = parseSheetDate(start);
+  if (!day) return null;
+  const month = day.getUTCMonth();
+  const year = day.getUTCFullYear();
+  if (month < 3) return new Date(Date.UTC(year - 1, 9, 1));
+  if (month < 6) return new Date(Date.UTC(year, 0, 1));
+  if (month < 9) return new Date(Date.UTC(year, 3, 1));
+  return new Date(Date.UTC(year, 6, 1));
+}
+
+/**
+ * A non-blocking note when that deadline has already passed. `today` is the
+ * Chicago calendar date the form passes in (see `chicagoToday`). The deadline
+ * day itself is still on time.
+ */
+export function quarterlyDeadlineNotice(start: string, today: Date | string): string | null {
+  const deadline = quarterSubmissionDeadline(start);
+  const todayDate = today instanceof Date ? today : parseSheetDate(today);
+  if (!deadline || !todayDate) return null;
+  if (todayDate.getTime() <= deadline.getTime()) return null;
+  return QUARTERLY_DEADLINE_NOTICE;
+}
+
+/**
+ * Lead-time and quarterly notices for the chosen date. The lead-time sentence
+ * stays as `leadTimeNotice` writes it. When both apply, the quarter line does
+ * not repeat the Monday staff meeting.
+ */
+export function eventDateNotices(scope: string, start: string, today: Date | string): string[] {
+  const lead = leadTimeNotice(scope, start, today);
+  if (!quarterlyDeadlineNotice(start, today)) return lead ? [lead] : [];
+  if (!lead) return [QUARTERLY_DEADLINE_NOTICE];
+  return [lead, QUARTERLY_DEADLINE_ALSO_NOTICE];
+}
+
 export function flaggedNeeds(plan: Pick<EventPlan, EventNeedKey>): string[] {
   return EVENT_NEEDS.filter((need) => plan[need.key]).map((need) => need.label);
 }

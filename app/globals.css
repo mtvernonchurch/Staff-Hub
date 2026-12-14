@@ -839,11 +839,12 @@ button:disabled { cursor: not-allowed; }
 .event-wait { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
 .event-wait li { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
 .event-wait span { color: var(--muted); font-size: 0.82rem; }
-.lead-note, .privacy-note {
+.lead-note, .privacy-note, .policy-note {
   margin: 0; padding: 10px 12px; border-radius: var(--radius-inner); font-size: 0.9rem;
 }
-.privacy-note { background: #f4f7f4; border: 1px solid var(--line); }
+.privacy-note, .policy-note { background: #f4f7f4; border: 1px solid var(--line); }
 .lead-note { background: #fff8f2; border: 1px solid #f1d9c6; color: #7a3a14; }
+.lead-note p + p { margin-top: 6px; }
 .pair-grid { display: grid; gap: 12px; }
 @media (min-width: 720px) { .pair-grid { grid-template-columns: 1fr 1fr; } }
 .detail-list { display: grid; gap: 12px; margin: 8px 0 0; }
