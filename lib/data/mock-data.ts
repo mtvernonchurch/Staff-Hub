@@ -1,4 +1,4 @@
-import type { EventPlan, HubData, QuickLink } from "@/lib/data/types";
+import type { EventPlan, HubData, PresentationRequest, QuickLink } from "@/lib/data/types";
 import { mostRecentSunday } from "@/lib/domain/attendance";
 import { upcomingSunday } from "@/lib/domain/calendar";
 import { addUtcDays, chicagoToday, formatFriendly, formatUsDate, upcomingMonday } from "@/lib/domain/dates";
@@ -219,6 +219,69 @@ function sampleEventPlans(today: Date): EventPlan[] {
       status: "Canceled",
       created: on(-8),
       updated: on(-1),
+    },
+  ];
+}
+
+function samplePresentations(today: Date): PresentationRequest[] {
+  const soon = addUtcDays(upcomingSunday(today), 7);
+  const later = addUtcDays(upcomingSunday(today), 35);
+  return [
+    {
+      id: "pre_harbor",
+      organization: "Harbor Lane Mission",
+      contactName: "Quinn Harper",
+      contactEmail: "quinn@harborlane.example",
+      contactPhone: "662-555-0148",
+      relationship: "Mission partner",
+      relationshipOther: "",
+      sundays: formatUsDate(later),
+      backupDate: formatUsDate(addUtcDays(later, 7)),
+      service: "Both",
+      asks: "Stage time, Lobby table",
+      stageMinutes: "4",
+      speaker: "Quinn Harper",
+      summary: "A short report from a fictional mission partner and one way to pray.",
+      nextStep: "Pray for the team by name this month.",
+      needs: "Mic",
+      needsOther: "",
+      videoLink: "",
+      files: "",
+      shortNotice: false,
+      status: "Submitted",
+      approvedDate: "",
+      approvedMinutes: "",
+      notes: "",
+      created: formatUsDate(today),
+      updated: formatUsDate(today),
+    },
+    {
+      id: "pre_crescent",
+      organization: "Crescent Students",
+      contactName: "Noah Ellis",
+      contactEmail: "noah@crescent.example",
+      contactPhone: "662-555-0172",
+      relationship: "Ministry partner",
+      relationshipOther: "",
+      sundays: formatUsDate(soon),
+      backupDate: formatUsDate(addUtcDays(soon, 14)),
+      service: "11:00 a.m.",
+      asks: "Slide only",
+      stageMinutes: "",
+      speaker: "",
+      summary: "One slide for a Saturday serve day. No one from the group would speak.",
+      nextStep: "Sign up on the slide if you can serve.",
+      needs: "Screen",
+      needsOther: "",
+      videoLink: "https://example.com/crescent-serve",
+      files: "",
+      shortNotice: true,
+      status: "Approved",
+      approvedDate: formatUsDate(soon),
+      approvedMinutes: "0",
+      notes: "Slide only. No stage time.",
+      created: formatUsDate(today),
+      updated: formatUsDate(today),
     },
   ];
 }
@@ -501,6 +564,7 @@ export function createSeed(now = new Date()): HubData {
       { key: "Maintenance Owner", value: "Avery Quinn" },
       { key: "Social Media Owner", value: "Frankie Hale" },
       { key: "Time Away Approver", value: "Avery Quinn" },
+      { key: "Presentation Notify Email", value: "avery@mtvernon.church" },
     ],
     graphicsRequests: [
       {
@@ -700,6 +764,7 @@ export function createSeed(now = new Date()): HubData {
       },
     ],
     eventPlans: sampleEventPlans(today),
+    presentationRequests: samplePresentations(today),
     documents: [
       {
         id: "doc_agenda",

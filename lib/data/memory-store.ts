@@ -232,6 +232,20 @@ export class MemoryStore implements HubStore {
     this.data.eventPlans ??= [];
     merge(this.data.eventPlans, id, changes, "event plan");
   }
+  async listPresentationRequests() {
+    return clone(this.data.presentationRequests ?? []);
+  }
+  async getPresentationRequest(id: string) {
+    return clone((this.data.presentationRequests ?? []).find((row) => row.id === id) ?? null);
+  }
+  async createPresentationRequest(row: HubData["presentationRequests"][number]) {
+    this.data.presentationRequests ??= [];
+    this.data.presentationRequests.push(clone(row));
+  }
+  async updatePresentationRequest(id: string, changes: Partial<HubData["presentationRequests"][number]>) {
+    this.data.presentationRequests ??= [];
+    merge(this.data.presentationRequests, id, changes, "presentation request");
+  }
   async listDocuments() {
     return clone(this.data.documents);
   }

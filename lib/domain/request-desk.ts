@@ -175,8 +175,11 @@ export function statusTone(status: string): "new" | "working" | "review" | "chan
     case "Denied":
     case "Canceled":
       return "stopped";
+    case "Submitted":
     case "Submitted / Needs Approval":
       return "review";
+    case "Scheduled":
+      return "working";
     case "Approved / Booking":
     case "On Calendar / Preparing":
       return "working";

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarOff, CalendarPlus, CalendarRange, Inbox, Megaphone, Package, Palette, Settings, Share2, Wrench } from "lucide-react";
+import { CalendarOff, CalendarPlus, CalendarRange, Inbox, Megaphone, Mic, Package, Palette, Settings, Share2, Wrench } from "lucide-react";
 import { createRequestAction } from "@/app/(hub)/actions";
 import {
   createCalendarRequestAction,
@@ -36,8 +36,12 @@ import { loadRooms, type LoadResult } from "@/lib/pco/load";
 import { SubmitButton } from "@/components/submit-button";
 import { FileDrop } from "@/components/file-drop";
 import { AwayFields } from "@/components/away-fields";
+import { CopyLink } from "@/components/copy-link";
 import { EventPlanFields } from "@/components/event-plan-fields";
 import { eventPlanWaiting } from "@/lib/domain/event-plan";
+import { PRESENT_PATH, canReviewPresentations } from "@/lib/domain/presentation-request";
+import { siteUrl } from "@/lib/notify/config";
+import { presentationReviewers } from "@/lib/services/presentation-requests";
 
 export const metadata = { title: "Requests" };
 
@@ -68,7 +72,7 @@ export default async function RequestsPage({
   const chosen = query.notice ? null : formKind(query.new);
   const { staff, store } = await requireStaff();
   const today = chicagoToday();
-  const [requests, graphics, away, plans, people, ministries, owner, suppliesOwner, calendarHandler, maintenanceHandler, socialHandler, approver, rooms] = await Promise.all([
+  const [requests, graphics, away, plans, people, ministries, owner, suppliesOwner, calendarHandler, maintenanceHandler, socialHandler, approver, reviewers, rooms] = await Promise.all([
     store.listRequests(),
     store.listGraphicsRequests(),
     store.listTimeAway(),
@@ -81,6 +85,7 @@ export default async function RequestsPage({
     maintenanceOwner({ store }),
     socialOwner({ store }),
     awayApprover({ store }),
+    presentationReviewers(store),
     chosen === "calendar" || chosen === "maintenance" ? loadRooms() : Promise.resolve(null),
   ]);
   const rows = deskRows(requests, graphics, away, today, { awayApprover: approver });
@@ -90,6 +95,8 @@ export default async function RequestsPage({
   const others = rows.filter((row) => !row.finished && !namesMatch(row.requestedBy, staff.name) && !waiting.includes(row));
   const finished = rows.filter((row) => row.finished).slice(0, 10);
   const waitingPlans = plans.filter((plan) => eventPlanWaiting(plan, staff));
+  const formUrl = `${siteUrl()}${PRESENT_PATH}`;
+  const seesPresentations = canReviewPresentations(staff, reviewers);
 
   return (
     <>
@@ -161,6 +168,19 @@ export default async function RequestsPage({
             ))}
           </ul>
         ) : null}
+      </section>
+
+      <section className="card" style={{ marginTop: 16 }}>
+        <div className="card-head">
+          <Heading icon={Mic}>Presentation Board</Heading>
+          <Link href="/requests/presentations">Open</Link>
+        </div>
+        <p className="hint">
+          {seesPresentations
+            ? "Outside groups ask to present on a Sunday. Pastoral Leadership decides, including stage time."
+            : "Share the public form with an outside group. Pastoral Leadership reviews what they send."}
+        </p>
+        <CopyLink url={formUrl} />
       </section>
 
       <section className="card" style={{ marginTop: 16 }}>

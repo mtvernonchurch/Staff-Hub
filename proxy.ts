@@ -13,13 +13,25 @@ function hasSession(request: NextRequest): boolean {
 }
 
 /**
+ * Routes a signed-out visitor may open. Everything else goes to sign-in.
+ * The presentation form is public. Its submit (files included) is POST /api/present
+ * only. A separate upload URL is not public, so files cannot be stored without
+ * a request that passed validation.
+ */
+export function isPublicPath(pathname: string): boolean {
+  const path = pathname.length > 1 && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
+  if (path.startsWith("/api/auth") || path.startsWith("/api/digest") || path.startsWith("/sign-in")) return true;
+  return path === "/present" || path === "/present/thanks" || path === "/api/present";
+}
+
+/**
  * Sends signed-out visitors to the sign-in page.
  * The staff list, Role, and Active checks happen in the server layout,
  * not here, so a cookie alone never grants access.
  */
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  if (pathname.startsWith("/api/auth") || pathname.startsWith("/api/digest") || pathname.startsWith("/sign-in")) {
+  if (isPublicPath(pathname)) {
     return NextResponse.next();
   }
   if (!hasSession(request)) {
