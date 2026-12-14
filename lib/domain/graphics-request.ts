@@ -3,6 +3,7 @@ import { isAdmin } from "@/lib/domain/access";
 import { chicagoParts, formatFriendly, toSheetDate } from "@/lib/domain/dates";
 import { HubError } from "@/lib/hub-error";
 import { namesMatch, normalizeEmail } from "@/lib/domain/people";
+import { GRAPHICS_FINAL_FOLDER_ID } from "@/lib/graphics/folders";
 
 /** Where a graphics request can be used. Older rows may still say Facebook, Slides, and so on. */
 export const GRAPHICS_PLACEMENTS = [
@@ -14,7 +15,8 @@ export const GRAPHICS_PLACEMENTS = [
   "Print",
 ] as const;
 
-export const GRAPHICS_DRIVE_FOLDER = "https://drive.google.com/drive/folders/1tA05e32_wsldiFaIb-ebhDCI_sufZuH6";
+/** Finalized Packages, where approved graphics are copied. Sample mode links here without calling Drive. */
+export const GRAPHICS_DRIVE_FOLDER = `https://drive.google.com/drive/folders/${GRAPHICS_FINAL_FOLDER_ID}`;
 
 export type GraphicsFormInput = {
   name: string;
@@ -118,7 +120,7 @@ export function changesEmailText(input: { event: string; name: string; note: str
 }
 
 export function finalEmailText(input: { event: string; month: string; link: string }): string {
-  return [`The approved files for ${input.event} are in the Staff Hub Graphics folder, in ${input.month}.`, "", input.link].join("\n");
+  return [`The approved files for ${input.event} are in Finalized Packages, in ${input.month}.`, "", input.link].join("\n");
 }
 
 /** Subject for the email to the communications inbox. */

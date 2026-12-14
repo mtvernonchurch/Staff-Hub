@@ -10,7 +10,7 @@ const FILES = "https://www.googleapis.com/drive/v3/files";
 
 function quotaMessage(detail: string): string | null {
   if (/storageQuotaExceeded|quotaExceeded|storage quota/i.test(detail)) {
-    return "Drive refused the upload because the service account has no My Drive storage. Move the Staff Hub Graphics folder into a Shared drive and share it with the service account as Content manager.";
+    return "Drive refused the upload because the service account has no My Drive storage. Finalized Packages has to be a folder on a Shared drive, shared with the service account as Content manager.";
   }
   return null;
 }
@@ -31,6 +31,8 @@ async function driveJson(token: string, url: string, init: RequestInit, failure:
 
 async function monthFolder(token: string, parent: string, month: string): Promise<string> {
   const safeMonth = month.replace(/[^0-9-]/g, "");
+  // supportsAllDrives plus corpora=allDrives finds the month folder on whichever
+  // shared drive owns the parent, including Media & Communications.
   const q = [`name = '${safeMonth}'`, "mimeType = 'application/vnd.google-apps.folder'", `'${parent}' in parents`, "trashed = false"].join(" and ");
   const listed = await driveJson(
     token,
@@ -53,7 +55,7 @@ async function monthFolder(token: string, parent: string, month: string): Promis
 }
 
 /**
- * Copies the approved files into YYYY-MM under the Staff Hub Graphics folder.
+ * Copies the approved files into YYYY-MM under Finalized Packages.
  * Sample mode does not call Drive. It records the folder the files would land in.
  */
 export async function publishApprovedFiles(
@@ -70,7 +72,7 @@ export async function publishApprovedFiles(
       token,
       `${FILES}/${encodeURIComponent(file.id)}/copy?supportsAllDrives=true&fields=id`,
       { method: "POST", body: JSON.stringify({ name: file.name, parents: [folder] }) },
-      "The approved file could not be copied into the Staff Hub Graphics folder.",
+      "The approved file could not be copied into Finalized Packages. Share that folder with the service account as Content manager.",
     );
   }
   return { url: `https://drive.google.com/drive/folders/${folder}`, sample: false };

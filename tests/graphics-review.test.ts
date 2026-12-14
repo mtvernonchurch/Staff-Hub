@@ -33,7 +33,7 @@ function harness() {
     },
     publish: async (files, month) => {
       published.push({ month, names: files.map((file) => file.name) });
-      return { url: "https://drive.google.com/drive/folders/1tA05e32_wsldiFaIb-ebhDCI_sufZuH6", sample: true };
+      return { url: "https://drive.google.com/drive/folders/1f6iXJamUOLlR_OJIdaDNYmKyINRFz3hw", sample: true };
     },
     deliver: async (message) => {
       sent.push({ to: message.to, replyTo: message.replyTo, subject: message.subject, text: message.text });
