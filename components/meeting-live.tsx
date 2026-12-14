@@ -1,14 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ClipboardList, Heart, Megaphone, Mic, NotebookPen, SquareCheck } from "lucide-react";
 import { Heading } from "@/components/heading";
 import { formatFriendly } from "@/lib/domain/dates";
+import { LIVE_POLL_MS, liveFollowStatus, type LiveMeeting } from "@/lib/domain/meeting-live-view";
 import { meetingWhen } from "@/lib/domain/meeting-time";
-import type { LiveMeeting } from "@/lib/meeting/live";
-
-/** How often a follower's page checks for new notes. */
-const CHECK_EVERY_MS = 8000;
 
 function clock(iso: string): string {
   const date = new Date(iso);
@@ -26,10 +25,20 @@ function Text({ value, empty }: { value: string; empty: string }) {
  * checks for new notes every few seconds while the page is open, until the
  * meeting is finished.
  */
-export function MeetingLive({ initial }: { initial: LiveMeeting }) {
+export function MeetingLive({ initial, meetingId }: { initial: LiveMeeting; meetingId?: string }) {
+  const router = useRouter();
   const [live, setLive] = useState(initial);
   const [trouble, setTrouble] = useState("");
-  const done = live.meeting?.status === "Done";
+  const status = liveFollowStatus(live.meeting);
+  const done = Boolean(live.meeting) && !status.live;
+  const wasOpen = useRef(Boolean(initial.meeting) && liveFollowStatus(initial.meeting).live);
+
+  useEffect(() => {
+    if (wasOpen.current && done) {
+      wasOpen.current = false;
+      router.refresh();
+    }
+  }, [done, router]);
 
   useEffect(() => {
     if (done) return;
@@ -41,20 +50,21 @@ export function MeetingLive({ initial }: { initial: LiveMeeting }) {
         const body = (await response.json()) as LiveMeeting | { error: string };
         if (stopped) return;
         if ("error" in body) return setTrouble(body.error);
+        if (meetingId && body.meeting?.id !== meetingId) return;
         setLive(body);
         setTrouble("");
       } catch {
         if (!stopped) setTrouble("Lost touch with the hub. It will keep trying.");
       }
     }
-    const timer = setInterval(check, CHECK_EVERY_MS);
+    const timer = setInterval(check, LIVE_POLL_MS);
     document.addEventListener("visibilitychange", check);
     return () => {
       stopped = true;
       clearInterval(timer);
       document.removeEventListener("visibilitychange", check);
     };
-  }, [done]);
+  }, [done, meetingId]);
 
   const meeting = live.meeting;
   if (!meeting) {
@@ -73,10 +83,18 @@ export function MeetingLive({ initial }: { initial: LiveMeeting }) {
           <Heading icon={ClipboardList}>{meeting.title}</Heading>
           <span>{meetingWhen(meeting)}</span>
         </div>
-        <p className={`live-badge${done ? " is-done" : ""}`}>
-          {done ? "Meeting finished. These are the final notes." : `Live · updates on its own · last checked ${clock(live.checkedAt)}`}
+        {meeting.attendees.trim() ? <p className="meta">{meeting.attendees}</p> : null}
+        <p className={`live-badge${status.live ? "" : " is-done"}`}>{status.badge}</p>
+        {status.recorder ? <p className="live-recorder">{status.recorder}</p> : null}
+        <p className="hint">
+          {status.live ? `Updates on its own · last checked ${clock(live.checkedAt)}` : "These are the final notes."}
         </p>
         {trouble ? <p className="hint" role="status">{trouble}</p> : null}
+        {done ? (
+          <p className="button-row no-print">
+            <Link className="btn" href={`/meetings/${meeting.id}#print`}>Print this meeting</Link>
+          </p>
+        ) : null}
       </section>
 
       <section className="card">
@@ -127,6 +145,7 @@ export function MeetingLive({ initial }: { initial: LiveMeeting }) {
             ))}
           </ul>
         ) : <p className="hint">None yet.</p>}
+        {meeting.care.trim() ? <p className="live-text">{meeting.care}</p> : null}
       </section>
 
       <section className="card">
@@ -137,6 +156,12 @@ export function MeetingLive({ initial }: { initial: LiveMeeting }) {
         <Heading icon={Heart}>Celebrations</Heading>
         <Text value={meeting.wins} empty="Nothing yet." />
       </section>
+      {meeting.lookahead.trim() ? (
+        <section className="card">
+          <Heading icon={NotebookPen}>Calendar look-ahead</Heading>
+          <Text value={meeting.lookahead} empty="" />
+        </section>
+      ) : null}
       <section className="card">
         <Heading icon={NotebookPen}>Notes</Heading>
         <Text value={meeting.notes} empty="Nothing yet." />

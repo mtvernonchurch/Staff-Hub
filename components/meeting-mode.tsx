@@ -317,11 +317,11 @@ export function MeetingMode({
           const result = await finishLiveMeeting(meeting.id);
           if (!result.ok) return remember("", false, result.error);
           setStatus(result.data.status);
-          remember("Meeting finished. The recap is ready for staff chat when that is connected.", true);
+          remember("Meeting complete. The recap is ready for staff chat when that is connected.", true);
         })}
       >
         <button className="btn btn-primary" type="submit" disabled={status === "Done"}>
-          {status === "Done" ? "Meeting finished" : "Finish meeting"}
+          {status === "Done" ? "Meeting complete" : "Mark meeting complete"}
         </button>
       </form>
     </div>

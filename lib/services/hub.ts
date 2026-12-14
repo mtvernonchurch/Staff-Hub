@@ -240,8 +240,16 @@ export async function updateMeeting(
   if (changes.host !== undefined) next.host = limit(changes.host, 1000, "Host");
   if (changes.lookahead !== undefined) next.lookahead = limit(changes.lookahead, 5000, "Calendar look-ahead");
   if (changes.care !== undefined) next.care = limit(changes.care, 5000, "Care update");
-  if (changes.notes !== undefined) {
-    next.notes = limit(changes.notes, 8000, "Discussion");
+  if (changes.notes !== undefined) next.notes = limit(changes.notes, 8000, "Discussion");
+  if (
+    changes.prayer !== undefined ||
+    changes.wins !== undefined ||
+    changes.speaker !== undefined ||
+    changes.host !== undefined ||
+    changes.lookahead !== undefined ||
+    changes.care !== undefined ||
+    changes.notes !== undefined
+  ) {
     next.notesBy = deps.actor.name;
   }
   await deps.store.updateMeeting(id, next);
