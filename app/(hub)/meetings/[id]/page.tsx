@@ -5,7 +5,7 @@ import {
   editMinistryUpdateAction,
   saveMeetingSectionAction,
 } from "@/app/(hub)/actions";
-import { CalendarDays, SquareCheck, Users } from "lucide-react";
+import { CalendarDays, List, SquareCheck, Users } from "lucide-react";
 import { Heading } from "@/components/heading";
 import { MeetingLive } from "@/components/meeting-live";
 import { MeetingPrint } from "@/components/meeting-print";
@@ -38,7 +38,7 @@ export default async function MeetingPage({
   const query = await searchParams;
   const { staff, store } = await requireStaff();
   const today = chicagoToday();
-  const [meetings, items, people, updates, ministries, careNotes, announcements] = await Promise.all([
+  const [meetings, items, people, updates, ministries, careNotes, announcements, agendaItems] = await Promise.all([
     store.listMeetings(),
     store.listActionItems(),
     store.listStaff(),
@@ -46,6 +46,7 @@ export default async function MeetingPage({
     store.listMinistries(),
     store.listCareNotes(),
     store.listAnnouncements(),
+    store.listAgendaItems(),
   ]);
   const meeting = meetings.find((row) => row.id === id);
   if (!meeting) notFound();
@@ -53,6 +54,7 @@ export default async function MeetingPage({
   const openLinked = linked.filter((item) => !isClosedStatus(item.status));
   const meetingUpdates = updates.filter((update) => update.meetingId === meeting.id);
   const meetingCare = careNotes.filter((note) => note.meetingId === meeting.id);
+  const meetingAgenda = agendaItems.filter((item) => item.meetingId === meeting.id);
   const returnTo = `/meetings/${meeting.id}`;
   const admin = isAdmin(staff);
   const current = pickCurrentMeeting(meetings, today);
@@ -63,12 +65,13 @@ export default async function MeetingPage({
     tasks: items,
     announcements,
     careNotes,
+    agendaItems,
     checkedAt: new Date().toISOString(),
   });
 
   return (
     <>
-      {printable ? <MeetingPrint meeting={meeting} tasks={linked} careNotes={meetingCare} updates={meetingUpdates} /> : null}
+      {printable ? <MeetingPrint meeting={meeting} tasks={linked} careNotes={meetingCare} updates={meetingUpdates} agenda={meetingAgenda} /> : null}
       <div className="screen-only">
       <PageHeader
         kicker="Staff meeting"
@@ -76,7 +79,7 @@ export default async function MeetingPage({
         lede={`${meetingWhen(meeting)} · ${meetingLabel(meeting, today)}`}
       />
       <Flash error={query.error} notice={query.notice} />
-      <p className="hint"><Link href="/meetings">All meetings</Link></p>
+      <p className="hint"><Link href="/meetings">All meetings</Link> · <Link href="/meetings/agenda">Add an agenda item</Link></p>
       {following ? (
         <p className="banner banner-ok">
           This meeting is in progress. Notes, tasks, and care notes update on this page.
@@ -99,6 +102,19 @@ export default async function MeetingPage({
       <div className="stack">
         {following ? null : (
           <>
+        <section className="card">
+          <Heading icon={List}>Agenda</Heading>
+          {meetingAgenda.length === 0 ? <p className="empty">No agenda items for this meeting.</p> : meetingAgenda.map((item) => (
+            <article key={item.id} className="item">
+              <div>
+                <h3>{item.title}</h3>
+                <p className="meta"><span>{item.owner}</span></p>
+                {item.details ? <p className="note">{item.details}</p> : null}
+                {item.notes ? <p className="note">{item.notes}</p> : null}
+              </div>
+            </article>
+          ))}
+        </section>
         <Section title="Attendees" section="attendees" value={meeting.attendees} canEdit={admin} meetingId={meeting.id} returnTo={returnTo} rows={3} />
         <div className="button-row">
           {admin && meeting.status !== "Done" ? (

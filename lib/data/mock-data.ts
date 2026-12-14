@@ -537,6 +537,17 @@ export function createSeed(now = new Date()): HubData {
         actionItemId: "",
       },
     ],
+    agendaItems: [
+      {
+        id: "ag_lobby",
+        meetingId: "mtg_monday",
+        title: "Lobby team for Sunday",
+        details: "Still short one door person.",
+        owner: "Jordan Blake",
+        notes: "",
+        created: formatUsDate(today),
+      },
+    ],
     staffPins: [
       {
         id: "pin_doors",

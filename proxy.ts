@@ -20,7 +20,7 @@ function hasSession(request: NextRequest): boolean {
  */
 export function isPublicPath(pathname: string): boolean {
   const path = pathname.length > 1 && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
-  if (path.startsWith("/api/auth") || path.startsWith("/api/digest") || path.startsWith("/sign-in")) return true;
+  if (path.startsWith("/api/auth") || path.startsWith("/api/digest") || path.startsWith("/api/agenda-request") || path.startsWith("/sign-in")) return true;
   return path === "/present" || path === "/present/thanks" || path === "/api/present";
 }
 

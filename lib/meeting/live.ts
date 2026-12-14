@@ -22,11 +22,16 @@ export const loadLiveMeeting = unstable_cache(
     const store = await getStore();
     const meeting = pickCurrentMeeting(await store.listMeetings(), chicagoToday());
     const checkedAt = new Date().toISOString();
-    if (!meeting) return toLiveMeeting({ meeting: null, tasks: [], announcements: [], careNotes: [], checkedAt });
-    const [tasks, announcements, careNotes] = await Promise.all([store.listActionItems(), store.listAnnouncements(), store.listCareNotes()]);
-    return toLiveMeeting({ meeting, tasks, announcements, careNotes, checkedAt });
+    if (!meeting) return toLiveMeeting({ meeting: null, tasks: [], announcements: [], careNotes: [], agendaItems: [], checkedAt });
+    const [tasks, announcements, careNotes, agendaItems] = await Promise.all([
+      store.listActionItems(),
+      store.listAnnouncements(),
+      store.listCareNotes(),
+      store.listAgendaItems(),
+    ]);
+    return toLiveMeeting({ meeting, tasks, announcements, careNotes, agendaItems, checkedAt });
   },
-  ["meeting-live-v3"],
+  ["meeting-live-v4"],
   { revalidate: LIVE_CACHE_SECONDS, tags: [LIVE_MEETING_TAG] },
 );
 

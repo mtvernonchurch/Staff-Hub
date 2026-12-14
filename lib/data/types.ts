@@ -210,6 +210,18 @@ export type CalendarCheck = {
   notes: string;
 };
 
+export type AgendaItem = {
+  id: string;
+  meetingId: string;
+  title: string;
+  details: string;
+  /** Who will bring it up. Defaults to the person who added it. */
+  owner: string;
+  /** Notes the recorder takes under this item during the meeting. */
+  notes: string;
+  created: string;
+};
+
 export type CareNote = {
   id: string;
   meetingId: string;
@@ -458,6 +470,7 @@ export type HubData = {
   calendarEvents: CalendarEvent[];
   calendarChecks: CalendarCheck[];
   careNotes: CareNote[];
+  agendaItems: AgendaItem[];
   openIssues: OpenIssue[];
   requests: DeskRequest[];
   eventPlans: EventPlan[];
@@ -524,6 +537,9 @@ export interface HubStore {
   listCalendarChecks(): Promise<CalendarCheck[]>;
   createCalendarCheck(row: CalendarCheck): Promise<void>;
   updateCalendarCheck(id: string, changes: Partial<CalendarCheck>): Promise<void>;
+  listAgendaItems(): Promise<AgendaItem[]>;
+  createAgendaItem(row: AgendaItem): Promise<void>;
+  updateAgendaItem(id: string, changes: Partial<AgendaItem>): Promise<void>;
   listCareNotes(): Promise<CareNote[]>;
   createCareNote(row: CareNote): Promise<void>;
   updateCareNote(id: string, changes: Partial<CareNote>): Promise<void>;

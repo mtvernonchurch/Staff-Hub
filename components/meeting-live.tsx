@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ClipboardList, Heart, Megaphone, Mic, NotebookPen, SquareCheck } from "lucide-react";
+import { ClipboardList, Heart, List, Megaphone, Mic, NotebookPen, SquareCheck } from "lucide-react";
 import { Heading } from "@/components/heading";
 import { formatFriendly } from "@/lib/domain/dates";
 import { LIVE_POLL_MS, liveFollowStatus, type LiveMeeting } from "@/lib/domain/meeting-live-view";
@@ -117,6 +117,22 @@ export function MeetingLive({ initial, meetingId }: { initial: LiveMeeting; meet
           <div><h3 className="live-label">Speaker</h3><Text value={meeting.speaker} empty="Not filled in yet." /></div>
           <div><h3 className="live-label">Host</h3><Text value={meeting.host} empty="Not filled in yet." /></div>
         </div>
+      </section>
+
+      <section className="card">
+        <Heading icon={List}>Agenda</Heading>
+        {live.agenda.length ? (
+          <ul className="live-list">
+            {live.agenda.map((item) => (
+              <li key={item.id}>
+                <strong>{item.title}</strong>
+                <span>{item.owner}</span>
+                {item.details ? <p className="live-text">{item.details}</p> : null}
+                {item.notes ? <p className="live-text">{item.notes}</p> : null}
+              </li>
+            ))}
+          </ul>
+        ) : <p className="hint">None yet.</p>}
       </section>
 
       <section className="card">

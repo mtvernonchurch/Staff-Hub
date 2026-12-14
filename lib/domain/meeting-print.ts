@@ -1,4 +1,4 @@
-import type { ActionItem, CareNote, Meeting, MinistryUpdate } from "@/lib/data/types";
+import type { ActionItem, AgendaItem, CareNote, Meeting, MinistryUpdate } from "@/lib/data/types";
 import { careActionLabel } from "@/lib/domain/care";
 import { parseSheetDate } from "@/lib/domain/dates";
 import { meetingWhen } from "@/lib/domain/meeting-time";
@@ -35,6 +35,7 @@ export type MeetingPrint = {
   notes: string;
   updates: MeetingPrintUpdate[];
   tasks: MeetingPrintTask[];
+  agenda: { title: string; details: string; owner: string; notes: string }[];
   /** Empty unless the printout was asked to include care notes. */
   careUpdate: string;
   careNotes: MeetingPrintCare[];
@@ -58,6 +59,7 @@ export function buildMeetingPrint(input: {
   tasks: ActionItem[];
   careNotes: CareNote[];
   updates?: MinistryUpdate[];
+  agenda?: AgendaItem[];
   includeCare: boolean;
 }): MeetingPrint {
   const { meeting } = input;
@@ -84,6 +86,9 @@ export function buildMeetingPrint(input: {
           .join("\n"),
       }))
       .filter((row) => row.ministry || row.body),
+    agenda: (input.agenda ?? [])
+      .filter((item) => item.meetingId === meeting.id)
+      .map((item) => ({ title: item.title.trim(), details: item.details.trim(), owner: item.owner.trim(), notes: item.notes.trim() })),
     tasks: input.tasks
       .filter((item) => item.meetingId === meeting.id && !careTasks.has(item.id))
       .map((item) => ({ action: item.action.trim(), owner: item.owner.trim(), due: item.due.trim(), status: item.status.trim() })),

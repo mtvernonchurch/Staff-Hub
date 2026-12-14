@@ -5,6 +5,8 @@ import { Heading } from "@/components/heading";
 import { Flash, PageHeader } from "@/components/ui";
 import { isAdmin } from "@/lib/domain/access";
 import { chicagoToday, formatFriendly, formatUsDate, meetingLabel, splitMeetings, toInputDate, upcomingMonday } from "@/lib/domain/dates";
+import { AgendaSettings } from "@/components/agenda-settings";
+import { AGENDA_ENABLED_SETTING, AGENDA_SENT_SETTING, AGENDA_TIME_SETTING, agendaEnabled } from "@/lib/domain/agenda";
 import { liveFollowStatus } from "@/lib/domain/meeting-live-view";
 import { meetingWhen, pickCurrentMeeting } from "@/lib/domain/meeting-time";
 import { MeetingWhenForm } from "@/components/meeting-when-form";
@@ -21,13 +23,15 @@ export default async function MeetingsPage({
   const query = await searchParams;
   const { staff, store } = await requireStaff();
   const today = chicagoToday();
-  const [meetings, people] = await Promise.all([store.listMeetings(), store.listStaff()]);
+  const [meetings, people, settings] = await Promise.all([store.listMeetings(), store.listStaff(), store.listSettings()]);
   const monday = pickCurrentMeeting(meetings, today);
   const mondayLabel = formatUsDate(upcomingMonday(today));
   const mondayDate = toInputDate(mondayLabel);
   const { upcoming, past } = splitMeetings(meetings.filter((meeting) => meeting.id !== monday?.id), today);
   const names = people.filter((person) => person.active).map((person) => person.name).join(", ");
   const follow = monday ? liveFollowStatus(monday) : null;
+  const sentId = settings.find((row) => row.key === AGENDA_SENT_SETTING)?.value ?? "";
+  const sentMeeting = meetings.find((row) => row.id === sentId);
 
   return (
     <>
@@ -39,6 +43,7 @@ export default async function MeetingsPage({
       />
       <Flash error={query.error} notice={query.notice} />
       <p className="button-row" style={{ marginBottom: 16 }}>
+        <Link className="btn" href="/meetings/agenda">Add an agenda item</Link>
         {isAdmin(staff) ? (
           <Link className="btn btn-primary" href="/meeting">Meeting mode</Link>
         ) : monday && monday.status !== "Done" ? (
@@ -110,6 +115,13 @@ export default async function MeetingsPage({
           </details>
         ) : null}
       </section>
+      {isAdmin(staff) ? (
+        <AgendaSettings
+          enabled={agendaEnabled(settings.find((row) => row.key === AGENDA_ENABLED_SETTING)?.value)}
+          time={settings.find((row) => row.key === AGENDA_TIME_SETTING)?.value ?? ""}
+          sentLabel={sentMeeting ? meetingWhen(sentMeeting) : ""}
+        />
+      ) : null}
     </>
   );
 }

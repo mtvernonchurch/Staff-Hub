@@ -1,4 +1,5 @@
 import type {
+  AgendaItem,
   ActionItem,
   Announcement,
   AttendanceCount,
@@ -34,6 +35,7 @@ import {
   attendanceCells,
   calendarCheckCells,
   calendarEventCells,
+  agendaItemCells,
   careNoteCells,
   checklistCells,
   documentCells,
@@ -54,6 +56,7 @@ import {
   toAttendance,
   toCalendarCheck,
   toCalendarEvent,
+  toAgendaItem,
   toCareNote,
   toCardAction,
   toChecklist,
@@ -422,6 +425,23 @@ export class SheetsStore implements HubStore {
     const cells = calendarCheckCells(changes);
     delete cells["Check ID"];
     await this.patch("Calendar Checks", "Check ID", id, cells);
+  }
+  async listAgendaItems() {
+    await this.api.ensureTab("Agenda Items", [...COLUMNS.agendaItems]);
+    this.cache.delete("Agenda Items");
+    return (await this.records("Agenda Items", COLUMNS.agendaItems)).map(toAgendaItem).filter((row) => row !== null);
+  }
+  async createAgendaItem(row: AgendaItem) {
+    await this.api.ensureTab("Agenda Items", [...COLUMNS.agendaItems]);
+    this.cache.delete("Agenda Items");
+    await this.append("Agenda Items", COLUMNS.agendaItems, agendaItemCells(row));
+  }
+  async updateAgendaItem(id: string, changes: Partial<AgendaItem>) {
+    await this.api.ensureTab("Agenda Items", [...COLUMNS.agendaItems]);
+    this.cache.delete("Agenda Items");
+    const cells = agendaItemCells(changes);
+    delete cells["Agenda Item ID"];
+    await this.patch("Agenda Items", "Agenda Item ID", id, cells);
   }
   async listCareNotes() {
     await this.api.ensureTab("Care Notes", [...COLUMNS.careNotes]);

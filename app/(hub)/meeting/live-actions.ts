@@ -22,6 +22,7 @@ import {
 } from "@/lib/services/hub";
 import type { ActionItem, Announcement, CalendarCheck, CalendarEvent, CareNote, Meeting } from "@/lib/data/types";
 import { createCalendarEvent, saveCalendarCheck, updateCalendarEvent } from "@/lib/services/calendar";
+import { saveAgendaNotes } from "@/lib/services/agenda";
 
 export type LiveResult<T> = { ok: true; data: T } | { ok: false; error: string };
 
@@ -159,4 +160,11 @@ export async function saveLiveCheck(
 
 export async function finishLiveMeeting(id: string): Promise<LiveResult<Meeting>> {
   return asAdmin((deps) => finishMeeting(deps, id));
+}
+
+export async function saveAgendaNote(id: string, notes: string): Promise<LiveResult<boolean>> {
+  return asAdmin(async (deps) => {
+    await saveAgendaNotes(deps, id, notes);
+    return true;
+  });
 }

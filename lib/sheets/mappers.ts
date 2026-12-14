@@ -5,6 +5,7 @@ import type {
   CalendarCheck,
   CalendarEvent,
   CardAction,
+  AgendaItem,
   CareNote,
   ChecklistItem,
   ChecklistTemplateRow,
@@ -707,6 +708,32 @@ export function toFolder(record: Record<string, string>): FolderLink | null {
     url: cell(record, "URL"),
     icon: cell(record, "Icon"),
     order: cell(record, "Order"),
+  };
+}
+
+export function agendaItemCells(row: Partial<AgendaItem>): Record<string, string> {
+  const cells: Record<string, string> = {};
+  if (row.id !== undefined) cells["Agenda Item ID"] = row.id;
+  if (row.meetingId !== undefined) cells.Meeting = row.meetingId;
+  if (row.title !== undefined) cells.Title = row.title;
+  if (row.details !== undefined) cells.Details = row.details;
+  if (row.owner !== undefined) cells["Brought By"] = row.owner;
+  if (row.notes !== undefined) cells.Notes = row.notes;
+  if (row.created !== undefined) cells.Created = row.created;
+  return cells;
+}
+
+export function toAgendaItem(record: Record<string, string>): AgendaItem | null {
+  const id = cell(record, "Agenda Item ID");
+  if (!id) return null;
+  return {
+    id,
+    meetingId: cell(record, "Meeting"),
+    title: cell(record, "Title"),
+    details: cell(record, "Details"),
+    owner: cell(record, "Brought By"),
+    notes: cell(record, "Notes"),
+    created: cell(record, "Created"),
   };
 }
 

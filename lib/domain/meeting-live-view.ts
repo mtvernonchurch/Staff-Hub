@@ -1,4 +1,4 @@
-import type { ActionItem, Announcement, CareNote, Meeting } from "@/lib/data/types";
+import type { ActionItem, AgendaItem, Announcement, CareNote, Meeting } from "@/lib/data/types";
 import { careActionLabel } from "@/lib/domain/care";
 
 /** How often an open follow-along page asks for new notes. */
@@ -32,6 +32,7 @@ export type LiveMeeting = {
   announcements: { id: string; event: string; ministry: string; date: string; channels: string }[];
   /** Care notes are written for everyone on staff to see: a name and the practical help. */
   care: { id: string; person: string; action: string; assignee: string; done: boolean }[];
+  agenda: { id: string; title: string; details: string; owner: string; notes: string }[];
   /** When this copy was read from the sheet. */
   checkedAt: string;
 };
@@ -51,10 +52,11 @@ export function toLiveMeeting(input: {
   tasks: ActionItem[];
   announcements: Announcement[];
   careNotes: CareNote[];
+  agendaItems?: AgendaItem[];
   checkedAt: string;
 }): LiveMeeting {
   const { meeting } = input;
-  if (!meeting) return { meeting: null, tasks: [], announcements: [], care: [], checkedAt: input.checkedAt };
+  if (!meeting) return { meeting: null, tasks: [], announcements: [], care: [], agenda: [], checkedAt: input.checkedAt };
   const care = input.careNotes.filter((note) => note.meetingId === meeting.id);
   const careTasks = new Set(care.map((note) => note.actionItemId).filter(Boolean));
   return {
@@ -81,6 +83,9 @@ export function toLiveMeeting(input: {
       .filter((row) => row.meetingId === meeting.id)
       .map((row) => ({ id: row.id, event: row.event, ministry: row.ministry, date: row.date, channels: row.channels })),
     care: care.map((note) => ({ id: note.id, person: note.person, action: careActionLabel(note), assignee: note.assignee, done: note.done })),
+    agenda: (input.agendaItems ?? [])
+      .filter((item) => item.meetingId === meeting.id)
+      .map((item) => ({ id: item.id, title: item.title, details: item.details, owner: item.owner, notes: item.notes })),
     checkedAt: input.checkedAt,
   };
 }

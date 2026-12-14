@@ -18,6 +18,7 @@ export const WRITABLE_TABS = [
   "Calendar",
   "Calendar Checks",
   "Care Notes",
+  "Agenda Items",
   "Open Issues",
   "Requests",
   "Event Plans",
@@ -52,6 +53,7 @@ export const ALL_TABS = [
   "Calendar",
   "Calendar Checks",
   "Care Notes",
+  "Agenda Items",
   "Open Issues",
   "Requests",
   "Event Plans",
@@ -148,6 +150,7 @@ export const COLUMNS = {
   calendarEvents: ["Event ID", "Date", "Time", "Event", "Ministry", "Location", "Owner"],
   calendarChecks: ["Check ID", "Event ID", "The Weekly", "Social", "Platform", "Volunteers", "Graphics", "Notes"],
   careNotes: ["Care Note ID", "Meeting", "Name", "Action", "Custom", "Details", "Assignee", "Done", "Action Item"],
+  agendaItems: ["Agenda Item ID", "Meeting", "Title", "Details", "Brought By", "Notes", "Created"],
   openIssues: ["Issue ID", "Issue", "Owner", "Next Step", "Due", "Status", "Created"],
   requests: [
     "Request ID",

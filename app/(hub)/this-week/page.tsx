@@ -14,6 +14,7 @@ import { isAdmin } from "@/lib/domain/access";
 import { eventsInMonth, eventsInWeek, mondayWeek } from "@/lib/domain/calendar";
 import { addUtcDays, chicagoToday, formatFriendly, formatUsDate } from "@/lib/domain/dates";
 import { awayBetween } from "@/lib/domain/desk";
+import { meetingWhen } from "@/lib/domain/meeting-time";
 import { announcementsForMeeting, thisWeekMeeting } from "@/lib/domain/view";
 import { loadMonthCalendar } from "@/lib/pco/load";
 import { requireStaff } from "@/lib/session";
@@ -59,7 +60,12 @@ export default async function ThisWeekPage() {
       <div className="stack">
         <section className="card section-anchor" id="this-week">
           <Heading icon={CalendarDays}>This Week</Heading>
-          <p className="hint">{formatFriendly(formatUsDate(week.start))} – {formatFriendly(formatUsDate(week.end))}</p>
+          <p className="hint">
+            {formatFriendly(formatUsDate(week.start))} – {formatFriendly(formatUsDate(week.end))}
+            {" · "}
+            <Link href="/meetings/agenda">Add an agenda item</Link>
+            {meeting ? <> for {meetingWhen(meeting)}</> : null}
+          </p>
           <WeekEvents events={eventsInWeek(calendarEvents, week)} />
           <OutThisWeek rows={outThisWeek} />
           <HomeAnnouncements rows={weekNews} />
