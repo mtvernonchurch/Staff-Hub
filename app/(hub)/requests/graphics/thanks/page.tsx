@@ -32,12 +32,12 @@ export default async function GraphicsThanksPage({
         kicker="Graphics"
         icon={Palette}
         title="Thank you"
-        lede="Your graphics request is in the Staff Hub. Finished graphics will be shared from the Staff Hub Graphics folder in Drive."
+        lede="Your graphics request is in the Staff Hub. Approved graphics are shared from Finalized Packages in Drive."
       />
       <p className="hint"><Link href="/requests">Back to requests</Link></p>
       <section className="card">
         <p>
-          <OutLink href={GRAPHICS_DRIVE_FOLDER}>Open the Staff Hub Graphics folder</OutLink>
+          <OutLink href={GRAPHICS_DRIVE_FOLDER}>Open Finalized Packages</OutLink>
         </p>
         {sent ? <p className="hint">A copy of this request was emailed, and replies go to {request.requesterEmail}.</p> : null}
         {failed ? <p className="banner banner-error" role="alert">The request is saved, but the email did not send. Someone can still see it in the Hub.</p> : null}

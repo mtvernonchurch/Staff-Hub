@@ -3,7 +3,7 @@ import { JWT } from "google-auth-library";
 import { dataMode } from "@/lib/config";
 import type { HubStore } from "@/lib/data/types";
 import { graphicLink } from "@/lib/domain/graphics";
-import { draftsFolderId, GRAPHICS_FOLDER_SETTING } from "@/lib/graphics/folders";
+import { draftsFolderId, GRAPHICS_FOLDER_SETTING, requestFilesFolderId } from "@/lib/graphics/folders";
 import { HubError } from "@/lib/hub-error";
 import { parseServiceAccount } from "@/lib/sheets/credentials";
 
@@ -59,10 +59,7 @@ export async function driveAccessToken(): Promise<string> {
 }
 
 async function graphicsFolder(store: HubStore): Promise<string> {
-  const settings = await store.listSettings();
-  const id = settings.find((row) => row.key === GRAPHICS_FOLDER_SETTING)?.value.trim() || process.env.GOOGLE_GRAPHICS_FOLDER_ID?.trim() || "";
-  if (!id) throw new HubError("No graphics folder is set yet. Add the Drive folder id to Hub Settings as Graphics Folder.");
-  return id;
+  return requestFilesFolderId(store);
 }
 
 function remember(file: File, body: ArrayBuffer, name: string): SavedGraphic {
