@@ -7,10 +7,11 @@ import {
   EVENT_STAGE_NOTES,
   OFF_CAMPUS_SCOPE,
   PRIVACY_NOTE,
+  QUARTERLY_PLAN_NOTE,
   SECURITY_HINT,
   TRIP_REMINDER,
+  eventDateNotices,
   isEventStage,
-  leadTimeNotice,
 } from "@/lib/domain/event-plan";
 
 export type EventPlanFormState = {
@@ -94,7 +95,7 @@ export function EventPlanFields({
   const [budget, setBudget] = useState(initial?.budget ?? false);
   const [volunteers, setVolunteers] = useState(initial?.volunteers ?? false);
   const [registration, setRegistration] = useState(initial?.registration ?? false);
-  const notice = leadTimeNotice(scope, start, today);
+  const notices = eventDateNotices(scope, start, today);
   const preferred = initial?.lead || leadDefault;
   const lead = staff.some((person) => person.name === preferred) ? preferred : staff[0]?.name ?? "";
 
@@ -131,6 +132,7 @@ export function EventPlanFields({
         </p>
       ) : null}
 
+      <p className="policy-note">{QUARTERLY_PLAN_NOTE}</p>
       <div className="pair-grid">
         <label className="field">
           Start date
@@ -149,10 +151,12 @@ export function EventPlanFields({
           <input type="time" name="endTime" required step={300} defaultValue={initial?.endTime} />
         </label>
       </div>
-      {notice ? (
-        <p className="lead-note" role="status">
-          {notice}
-        </p>
+      {notices.length > 0 ? (
+        <div className="lead-note" role="status">
+          {notices.map((text) => (
+            <p key={text}>{text}</p>
+          ))}
+        </div>
       ) : null}
 
       <div className="pair-grid">
