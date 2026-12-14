@@ -21,6 +21,7 @@ export const WRITABLE_TABS = [
   "Open Issues",
   "Requests",
   "Event Plans",
+  "Presentation Requests",
   "Documents",
   "Quick Links",
   "Folders",
@@ -54,6 +55,7 @@ export const ALL_TABS = [
   "Open Issues",
   "Requests",
   "Event Plans",
+  "Presentation Requests",
   "Documents",
   "Quick Links",
   "Folders",
@@ -203,6 +205,34 @@ export const COLUMNS = {
     "Created",
     "Updated",
   ],
+  presentationRequests: [
+    "Presentation ID",
+    "Organization",
+    "Contact Name",
+    "Contact Email",
+    "Contact Phone",
+    "Relationship",
+    "Relationship Detail",
+    "First Choice",
+    "Alternate Choice",
+    "Service",
+    "Asks",
+    "Stage Minutes",
+    "Speaker",
+    "Summary",
+    "Next Step",
+    "Needs",
+    "Needs Detail",
+    "Video Link",
+    "Files",
+    "Short Notice",
+    "Status",
+    "Approved Date",
+    "Approved Minutes",
+    "Staff Notes",
+    "Created",
+    "Updated",
+  ],
   documents: ["Doc ID", "Title", "Group", "Link", "Notes"],
   quickLinks: ["Link ID", "Name", "URL", "Icon", "Order"],
   budgets: ["Ministry", "Fiscal Year", "Annual Budget", "Spent YTD", "Updated", "Monthly"],
@@ -245,6 +275,16 @@ export const COLUMNS = {
 export const CALENDAR_CHECK_ALIASES: Record<string, readonly string[]> = {
   "The Weekly": ["Email"],
   Social: ["Socials"],
+};
+
+/**
+ * A Presentation Requests tab created before the two date fields were named
+ * First Choice and Alternate Choice. The hub keeps those columns and still
+ * reads and writes them. It does not add a second pair of headers.
+ */
+export const PRESENTATION_COLUMN_ALIASES: Record<string, readonly string[]> = {
+  "First Choice": ["Sundays"],
+  "Alternate Choice": ["Backup Date"],
 };
 
 export function normalizeHeader(header: string): string {

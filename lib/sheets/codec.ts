@@ -1,5 +1,5 @@
 import { HubError } from "@/lib/hub-error";
-import { CALENDAR_CHECK_ALIASES, isWritableTab, normalizeHeader } from "@/lib/sheets/schema";
+import { CALENDAR_CHECK_ALIASES, PRESENTATION_COLUMN_ALIASES, isWritableTab, normalizeHeader } from "@/lib/sheets/schema";
 
 export type CellUpdate = { range: string; value: string };
 
@@ -34,8 +34,10 @@ export function headersOf(grid: string[][]): string[] {
   return (grid[0] ?? []).map((header) => String(header ?? "").trim());
 }
 
+const HEADER_ALIASES = [CALENDAR_CHECK_ALIASES, PRESENTATION_COLUMN_ALIASES];
+
 function namesFor(name: string): string[] {
-  return [name, ...(CALENDAR_CHECK_ALIASES[name] ?? [])];
+  return [name, ...HEADER_ALIASES.flatMap((map) => map[name] ?? [])];
 }
 
 function headerMatches(header: string, name: string): boolean {
@@ -98,10 +100,12 @@ function valueForHeader(record: Record<string, string>, header: string): string 
   if (record[header] !== undefined) return record[header];
   const match = Object.entries(record).find(([key]) => normalizeHeader(key) === normalizeHeader(header));
   if (match) return match[1];
-  const canonical = Object.entries(CALENDAR_CHECK_ALIASES).find(([, aliases]) =>
-    aliases.some((alias) => normalizeHeader(alias) === normalizeHeader(header)),
-  );
-  if (canonical && record[canonical[0]] !== undefined) return record[canonical[0]];
+  for (const map of HEADER_ALIASES) {
+    const canonical = Object.entries(map).find(([, aliases]) =>
+      aliases.some((alias) => normalizeHeader(alias) === normalizeHeader(header)),
+    );
+    if (canonical && record[canonical[0]] !== undefined) return record[canonical[0]];
+  }
   return undefined;
 }
 

@@ -354,6 +354,20 @@ The request then moves through Received, In progress, Ready for review, Changes 
 
 Drafts are stored with the request, not in the shared Staff Hub Graphics folder. In sample mode they stay in memory. With sheets, set `GOOGLE_GRAPHICS_DRAFTS_FOLDER_ID` (or Hub Settings `Graphics Drafts Folder`) to a folder on a Shared drive. A service account has no My Drive storage, so a folder in My Drive will refuse the upload. Each save is the next version (v1, v2) and records who uploaded it and when. When it is ready for review, the requester gets an email with the latest image attached inside the message. Asking for changes requires a note and emails `GRAPHICS_REQUEST_TO`, with Reply-To set to the requester. Approving copies the latest version into the Staff Hub Graphics folder, in a subfolder named like `2026-12`, then emails the requester and the communications inbox the Drive link. Sample mode shows each of those emails and records the folder it would have used. It does not send mail or call Drive. On the preview, use Preview as in the account menu: Avery Quinn handles drafts, and Blake Nguyen approves the sample request.
 
+### Presentation requests
+
+An outside group (a mission partner, ministry partner, or event partner) can ask to present during a Sunday service at `/present`. No staff sign-in is required. The confirmation page says a person from Mt Vernon will follow up. It does not promise approval.
+
+Pastoral Leadership decides, including stage time. The form asks for at least 4 weeks' notice. A Sunday inside that window shows a warning and can still be sent. The request is stored with Short Notice so the board shows it.
+
+Submissions land on the Sunday Service Presentation board at `/requests/presentations`. Staff copy the public link from that board and from the Requests page. The board is open to anyone with the Admin role, anyone whose Title contains Pastor (that is how the Staff tab represents Pastoral Leadership and the Executive Pastor), and anyone named in Hub Settings `Presentation Reviewers` (names or emails, separated by commas). That setting adds people. It does not hide the board from admins or pastors.
+
+Stages are Submitted, Approved, Declined, and Scheduled. Approved and Scheduled record the Sunday and the minutes (0 for a slide or table with no one on stage). Staff can add notes. The hub does not email the outside group. A person replies from their own account.
+
+A new request emails one address: Hub Settings `Presentation Notify Email`, or `PRESENTATION_NOTIFY_EMAIL` when that cell is blank. The message is sent from `NOTIFY_EMAIL_FROM` through the same Gmail service-account path as other hub mail. If neither address is set, or the site is in sample mode, the request is still saved and no email goes out. Production does not need a new environment variable when the Hub Setting is filled in. Uploads (logo, graphic, slides, or a short video) go to the Staff Hub Graphics folder (`Graphics Folder` or `GOOGLE_GRAPHICS_FOLDER_ID`), the same place other request files go. They are not stored in the drafts folder, and they are not copied into a finalized-packages folder. A video over 4 MB is a link, not an upload. Slides should be 1920×1080.
+
+Spam checks on the public form are local: a honeypot field, a few seconds between opening the form and sending it, a limit of five submissions an hour for each IP address on that server instance, server-side field checks, and a 4 MB file cap. They do not use a third-party account.
+
 ### Phone alerts
 
 1. On your computer, in this folder, run `npx web-push generate-vapid-keys`.

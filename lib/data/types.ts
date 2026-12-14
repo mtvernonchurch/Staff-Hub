@@ -409,6 +409,36 @@ export type EventPlan = {
   updated: string;
 };
 
+/** One outside group's Sunday Service Presentation request. */
+export type PresentationRequest = {
+  id: string;
+  organization: string;
+  contactName: string;
+  contactEmail: string;
+  contactPhone: string;
+  relationship: string;
+  relationshipOther: string;
+  firstChoice: string;
+  alternateChoice: string;
+  service: string;
+  asks: string;
+  stageMinutes: string;
+  speaker: string;
+  summary: string;
+  nextStep: string;
+  needs: string;
+  needsOther: string;
+  videoLink: string;
+  files: string;
+  shortNotice: boolean;
+  status: string;
+  approvedDate: string;
+  approvedMinutes: string;
+  notes: string;
+  created: string;
+  updated: string;
+};
+
 export type HubData = {
   staff: StaffMember[];
   meetings: Meeting[];
@@ -431,6 +461,7 @@ export type HubData = {
   openIssues: OpenIssue[];
   requests: DeskRequest[];
   eventPlans: EventPlan[];
+  presentationRequests: PresentationRequest[];
   documents: PinnedDocument[];
   quickLinks: QuickLink[];
   ministryBudgets: MinistryBudget[];
@@ -508,6 +539,10 @@ export interface HubStore {
   getEventPlan(id: string): Promise<EventPlan | null>;
   createEventPlan(row: EventPlan): Promise<void>;
   updateEventPlan(id: string, changes: Partial<EventPlan>): Promise<void>;
+  listPresentationRequests(): Promise<PresentationRequest[]>;
+  getPresentationRequest(id: string): Promise<PresentationRequest | null>;
+  createPresentationRequest(row: PresentationRequest): Promise<void>;
+  updatePresentationRequest(id: string, changes: Partial<PresentationRequest>): Promise<void>;
   listDocuments(): Promise<PinnedDocument[]>;
   createDocument(row: PinnedDocument): Promise<void>;
   updateDocument(id: string, changes: Partial<PinnedDocument>): Promise<void>;

@@ -105,6 +105,13 @@ button { cursor: pointer; }
 .banner { padding: 12px 14px; border-radius: var(--radius-inner); margin-bottom: 16px; }
 .banner-ok { background: #e5f6ef; color: #14543f; }
 .banner-error { background: #fde8e4; color: #8a2e22; }
+.banner-warn { background: #fff4d6; color: #6a4b00; }
+.present-page { align-items: start; padding-top: 32px; padding-bottom: 48px; }
+.present-card { width: min(720px, 100%); }
+.hp-field {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
+  clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
 .grid-home { display: grid; gap: 16px; }
 .stack { display: grid; gap: 16px; }
 .card {

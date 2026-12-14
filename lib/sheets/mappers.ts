@@ -10,6 +10,7 @@ import type {
   ChecklistTemplateRow,
   DeskRequest,
   EventPlan,
+  PresentationRequest,
   CardMonth,
   CardTransaction,
   FolderLink,
@@ -923,6 +924,80 @@ export function toEventPlan(record: Record<string, string>): EventPlan | null {
     thankTeam: parseBool(cell(record, "Thank Team")),
     receiptsIn: parseBool(cell(record, "Receipts In")),
     recapSaved: parseBool(cell(record, "Recap Saved")),
+    created: cell(record, "Created"),
+    updated: cell(record, "Updated"),
+  };
+}
+
+export function presentationCells(row: Partial<PresentationRequest>): Record<string, string> {
+  const cells: Record<string, string> = {};
+  if (row.id !== undefined) cells["Presentation ID"] = row.id;
+  if (row.organization !== undefined) cells.Organization = row.organization;
+  if (row.contactName !== undefined) cells["Contact Name"] = row.contactName;
+  if (row.contactEmail !== undefined) cells["Contact Email"] = row.contactEmail;
+  if (row.contactPhone !== undefined) cells["Contact Phone"] = row.contactPhone;
+  if (row.relationship !== undefined) cells.Relationship = row.relationship;
+  if (row.relationshipOther !== undefined) cells["Relationship Detail"] = row.relationshipOther;
+  if (row.firstChoice !== undefined) cells["First Choice"] = row.firstChoice;
+  if (row.alternateChoice !== undefined) cells["Alternate Choice"] = row.alternateChoice;
+  if (row.service !== undefined) cells.Service = row.service;
+  if (row.asks !== undefined) cells.Asks = row.asks;
+  if (row.stageMinutes !== undefined) cells["Stage Minutes"] = row.stageMinutes;
+  if (row.speaker !== undefined) cells.Speaker = row.speaker;
+  if (row.summary !== undefined) cells.Summary = row.summary;
+  if (row.nextStep !== undefined) cells["Next Step"] = row.nextStep;
+  if (row.needs !== undefined) cells.Needs = row.needs;
+  if (row.needsOther !== undefined) cells["Needs Detail"] = row.needsOther;
+  if (row.videoLink !== undefined) cells["Video Link"] = row.videoLink;
+  if (row.files !== undefined) cells.Files = row.files;
+  if (row.shortNotice !== undefined) cells["Short Notice"] = formatBool(row.shortNotice);
+  if (row.status !== undefined) cells.Status = row.status;
+  if (row.approvedDate !== undefined) cells["Approved Date"] = row.approvedDate;
+  if (row.approvedMinutes !== undefined) cells["Approved Minutes"] = row.approvedMinutes;
+  if (row.notes !== undefined) cells["Staff Notes"] = row.notes;
+  if (row.created !== undefined) cells.Created = row.created;
+  if (row.updated !== undefined) cells.Updated = row.updated;
+  return cells;
+}
+
+/** First Choice / Alternate Choice, or the earlier Sundays / Backup Date headers. */
+function readPresentationDates(record: Record<string, string>): { firstChoice: string; alternateChoice: string } {
+  const firstRaw = cell(record, "First Choice", ["Sundays"]);
+  const alternateRaw = cell(record, "Alternate Choice", ["Backup Date"]);
+  const parts = firstRaw
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean);
+  return { firstChoice: parts[0] ?? "", alternateChoice: alternateRaw.trim() || parts[1] || "" };
+}
+
+export function toPresentationRequest(record: Record<string, string>): PresentationRequest | null {
+  const id = cell(record, "Presentation ID");
+  if (!id) return null;
+  return {
+    id,
+    organization: cell(record, "Organization"),
+    contactName: cell(record, "Contact Name"),
+    contactEmail: cell(record, "Contact Email"),
+    contactPhone: cell(record, "Contact Phone"),
+    relationship: cell(record, "Relationship"),
+    relationshipOther: cell(record, "Relationship Detail"),
+    ...readPresentationDates(record),
+    service: cell(record, "Service"),
+    asks: cell(record, "Asks"),
+    stageMinutes: cell(record, "Stage Minutes"),
+    speaker: cell(record, "Speaker"),
+    summary: cell(record, "Summary"),
+    nextStep: cell(record, "Next Step"),
+    needs: cell(record, "Needs"),
+    needsOther: cell(record, "Needs Detail"),
+    videoLink: cell(record, "Video Link"),
+    files: cell(record, "Files"),
+    shortNotice: parseBool(cell(record, "Short Notice")),
+    status: cell(record, "Status") || "Submitted",
+    approvedDate: cell(record, "Approved Date"),
+    approvedMinutes: cell(record, "Approved Minutes"),
+    notes: cell(record, "Staff Notes"),
     created: cell(record, "Created"),
     updated: cell(record, "Updated"),
   };
