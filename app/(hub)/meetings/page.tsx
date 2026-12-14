@@ -5,6 +5,7 @@ import { Heading } from "@/components/heading";
 import { Flash, PageHeader } from "@/components/ui";
 import { isAdmin } from "@/lib/domain/access";
 import { chicagoToday, formatFriendly, formatUsDate, meetingLabel, splitMeetings, toInputDate, upcomingMonday } from "@/lib/domain/dates";
+import { liveFollowStatus } from "@/lib/domain/meeting-live-view";
 import { meetingWhen, pickCurrentMeeting } from "@/lib/domain/meeting-time";
 import { MeetingWhenForm } from "@/components/meeting-when-form";
 import { requireStaff } from "@/lib/session";
@@ -26,6 +27,7 @@ export default async function MeetingsPage({
   const mondayDate = toInputDate(mondayLabel);
   const { upcoming, past } = splitMeetings(meetings.filter((meeting) => meeting.id !== monday?.id), today);
   const names = people.filter((person) => person.active).map((person) => person.name).join(", ");
+  const follow = monday ? liveFollowStatus(monday) : null;
 
   return (
     <>
@@ -51,6 +53,12 @@ export default async function MeetingsPage({
               <strong>{monday.title}</strong>
               <span>{meetingWhen(monday)} · {meetingLabel(monday, today)}</span>
             </Link>
+            {follow?.live ? (
+              <p className="live-badge">
+                {follow.badge}
+                {follow.recorder ? ` · ${follow.recorder}` : ""}
+              </p>
+            ) : null}
             {isAdmin(staff) ? <MeetingWhenForm meeting={monday} returnTo="/meetings" /> : null}
           </>
         ) : isAdmin(staff) ? (
