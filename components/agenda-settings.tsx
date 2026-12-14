@@ -21,7 +21,7 @@ export function AgendaSettings({
     <section className="card" style={{ marginTop: 16 }}>
       <h2>Monday agenda request</h2>
       <p className="hint">
-        On Mondays the hub asks active staff for agenda items. The usual time is 10:00 AM Central.
+        On Mondays the hub asks active staff for agenda items. It checks at 10:00 AM Central during daylight time and again an hour later, which is 10:00 AM during standard time, and sends once. A later time than those two checks needs Send now.
         {sentLabel ? ` Last sent for ${sentLabel}.` : ""}
       </p>
       <form action={saveAgendaSettingsAction} className="stack-form">

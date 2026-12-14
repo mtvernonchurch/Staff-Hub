@@ -10,14 +10,13 @@ export const AGENDA_TIME_SETTING = "Agenda Request Time";
 export const AGENDA_SENT_SETTING = "Agenda Request Sent";
 
 /**
- * Vercel cron is UTC and has no timezone. 10:00 AM Central is 15:00 UTC during
- * daylight time and 16:00 UTC during standard time. The job runs each hour from
- * 12:00 through 18:00 UTC on Monday so both of those hours are included, and a
- * send time moved earlier or later in the morning still goes out the same day.
- * The handler sends once, on the first run at or after the chosen Chicago time.
+ * Vercel cron is UTC, and a Hobby plan only allows an expression that runs once
+ * a day. 10:00 AM Central is 15:00 UTC during daylight time and 16:00 UTC during
+ * standard time, so those are two separate Monday jobs. The handler sends once,
+ * on the first of those runs that is at or after the chosen Chicago time.
  */
-export const AGENDA_CRON_UTC_HOURS = [12, 13, 14, 15, 16, 17, 18] as const;
-export const AGENDA_CRON_SCHEDULE = "0 12-18 * * 1";
+export const AGENDA_CRON_UTC_HOURS = [15, 16] as const;
+export const AGENDA_CRON_SCHEDULES = ["0 15 * * 1", "0 16 * * 1"] as const;
 
 export type ChicagoClock = {
   year: number;

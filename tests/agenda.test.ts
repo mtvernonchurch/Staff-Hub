@@ -4,7 +4,7 @@ import { MemoryStore } from "@/lib/data/memory-store";
 import { createSeed } from "@/lib/data/mock-data";
 import type { Meeting } from "@/lib/data/types";
 import {
-  AGENDA_CRON_SCHEDULE,
+  AGENDA_CRON_SCHEDULES,
   AGENDA_CRON_UTC_HOURS,
   agendaRequestDue,
   chicagoClock,
@@ -37,10 +37,10 @@ function meeting(id: string, date: string, status = "Upcoming"): Meeting {
 
 describe("when the Monday agenda request sends", () => {
   it("covers 10:00 AM Central in both daylight and standard time", () => {
-    expect(AGENDA_CRON_UTC_HOURS).toEqual(expect.arrayContaining([15, 16]));
+    expect(AGENDA_CRON_UTC_HOURS).toEqual([15, 16]);
     const vercel = JSON.parse(readFileSync("vercel.json", "utf8")) as { crons: { path: string; schedule: string }[] };
-    const job = vercel.crons.find((row) => row.path === "/api/agenda-request");
-    expect(job?.schedule).toBe(AGENDA_CRON_SCHEDULE);
+    const schedules = vercel.crons.filter((row) => row.path === "/api/agenda-request").map((row) => row.schedule);
+    expect(schedules).toEqual([...AGENDA_CRON_SCHEDULES]);
     expect(isPublicPath("/api/agenda-request")).toBe(true);
   });
 
