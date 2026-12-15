@@ -21,6 +21,7 @@ Dates are text in `M/D/YYYY`. People are stored by name. Optional columns are ad
 | Time Away | Away ID, Requested By, Type, Start, End, Half Day, Notes, Coverage, Status, Created, Updated, File, Approver Note, Calendar Event | |
 | Work Status | Status ID, Date, Staff, Place, Note | |
 | Care Notes | Care Note ID, Meeting, Name, Action, Custom, Details, Assignee, Done, Action Item | |
+| Agenda Items | Agenda Item ID, Meeting, Title, Details, Brought By, Notes, Created | The hub adds this tab, with its header row, the first time an agenda item is saved if the tab is missing |
 | Sunday Checklist | Check ID, Meeting, Order, Area, Owner, What's Covered, Ready, Notes | |
 | Ministry Updates | Update ID, Meeting, Ministry, Lead, Update, Coming Up, Need From Team, Submitted By, Submitted On | |
 | Open Issues | Issue ID, Issue, Owner, Next Step, Due, Status, Created | No longer shown. Requests now sit on each person's Tasks page. The tab is left as it was. |
@@ -91,4 +92,4 @@ Added by the hub the first time someone turns on phone alerts. One row per phone
 | Device | iPhone, Android, Mac, Windows, or Browser |
 | Created | M/D/YYYY |
 
-Hub Settings also gets a `Last Morning Summary` row so the summary goes out once a day.
+Hub Settings also gets a `Last Morning Summary` row so the summary goes out once a day. `Agenda Request` is On or Off (blank means on). `Agenda Request Time` is like `10:00 AM` (blank means 10:00 AM Central). `Agenda Request Sent` is the meeting id the Monday request already went out for, so it is sent once.

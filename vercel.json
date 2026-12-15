@@ -6,6 +6,16 @@
       "experimentalTriggers": [{ "type": "schedule/v1beta" }]
     }
   },
+  "crons": [
+    {
+      "path": "/api/agenda-request",
+      "schedule": "0 15 * * 1"
+    },
+    {
+      "path": "/api/agenda-request",
+      "schedule": "0 16 * * 1"
+    }
+  ],
   "schedules": {
     "morning-summary": {
       "schedule": "0 7 * * 1-5",

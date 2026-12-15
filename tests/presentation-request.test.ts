@@ -360,7 +360,7 @@ describe("presentation sheet and public routes", () => {
   });
 
   it("lets the public form and its submit through, and nothing else", () => {
-    for (const path of ["/present", "/present/", "/present/thanks", "/api/present", "/api/present/", "/sign-in", "/api/auth/callback", "/api/digest"]) {
+    for (const path of ["/present", "/present/", "/present/thanks", "/api/present", "/api/present/", "/sign-in", "/api/auth/callback", "/api/digest", "/api/agenda-request"]) {
       expect(isPublicPath(path)).toBe(true);
       expect(proxy(new NextRequest(new URL(path, "http://localhost:3000"))).headers.get("location") ?? "").not.toContain("/sign-in");
     }

@@ -44,10 +44,11 @@ export default async function MeetingModePage() {
     return <p className="banner banner-error" role="alert">{message}</p>;
   }
   const today = chicagoToday();
-  const [itemList, announcementList, care, peopleList, ministryList, calendar, checks, sunday] = await Promise.all([
+  const [itemList, announcementList, care, agendaList, peopleList, ministryList, calendar, checks, sunday] = await Promise.all([
     loadList(() => store.listActionItems(), "action items"),
     loadList(() => store.listAnnouncements(), "announcements"),
     loadList(() => store.listCareNotes(), "care notes"),
+    loadList(() => store.listAgendaItems(), "agenda items"),
     loadList(() => store.listStaff(), "the staff list"),
     loadList(() => store.listMinistries(), "ministries"),
     loadList(() => sheetCalendarSource(store).listEvents(), "the calendar"),
@@ -61,7 +62,7 @@ export default async function MeetingModePage() {
   const ministries = ministryList.rows;
   const calendarEvents = calendar.rows;
   const calendarChecks = checks.rows;
-  const notices = [itemList.error, announcementList.error, care.error, peopleList.error, ministryList.error, calendar.error, checks.error, sunday.ok ? "" : sunday.message].filter(Boolean);
+  const notices = [itemList.error, announcementList.error, care.error, agendaList.error, peopleList.error, ministryList.error, calendar.error, checks.error, sunday.ok ? "" : sunday.message].filter(Boolean);
   const meetingNotes = careNotes.filter((note) => note.meetingId === meeting.id);
   const linked = new Set(meetingNotes.map((note) => note.actionItemId).filter(Boolean));
 
@@ -82,6 +83,7 @@ export default async function MeetingModePage() {
         initialItems={items.filter((item) => item.meetingId === meeting.id && !linked.has(item.id))}
         initialAnnouncements={announcements.filter((row) => row.meetingId === meeting.id)}
         initialCareNotes={meetingNotes}
+        initialAgenda={agendaList.rows.filter((item) => item.meetingId === meeting.id)}
         staff={people}
         ministries={ministries}
         calendarEvents={calendarEvents}

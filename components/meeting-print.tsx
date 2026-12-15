@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { ActionItem, CareNote, Meeting, MinistryUpdate } from "@/lib/data/types";
+import type { ActionItem, AgendaItem, CareNote, Meeting, MinistryUpdate } from "@/lib/data/types";
 import { formatFriendly } from "@/lib/domain/dates";
 import { buildMeetingPrint } from "@/lib/domain/meeting-print";
 
@@ -15,14 +15,16 @@ export function MeetingPrint({
   tasks,
   careNotes,
   updates,
+  agenda = [],
 }: {
   meeting: Meeting;
   tasks: ActionItem[];
   careNotes: CareNote[];
   updates: MinistryUpdate[];
+  agenda?: AgendaItem[];
 }) {
   const [includeCare, setIncludeCare] = useState(false);
-  const printed = buildMeetingPrint({ meeting, tasks, careNotes, updates, includeCare });
+  const printed = buildMeetingPrint({ meeting, tasks, careNotes, updates, agenda, includeCare });
 
   return (
     <>
@@ -72,6 +74,19 @@ export function MeetingPrint({
           </section>
         ) : null}
         <PrintText title="Notes" body={printed.notes} />
+        {printed.agenda.length ? (
+          <section>
+            <h2>Agenda</h2>
+            {printed.agenda.map((item, index) => (
+              <div key={`${item.title}-${index}`} className="print-item">
+                <h3>{item.title}</h3>
+                <p className="print-meta">{item.owner}</p>
+                {item.details ? <p>{item.details}</p> : null}
+                {item.notes ? <p>{item.notes}</p> : null}
+              </div>
+            ))}
+          </section>
+        ) : null}
         <section>
           <h2>Action items</h2>
           {printed.tasks.length ? (

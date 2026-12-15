@@ -122,6 +122,15 @@ export class MemoryStore implements HubStore {
   async createStaffPinAck(row: HubData["staffPinAcks"][number]) {
     this.data.staffPinAcks.push(clone(row));
   }
+  async listAgendaItems() {
+    return clone(this.data.agendaItems);
+  }
+  async createAgendaItem(row: HubData["agendaItems"][number]) {
+    this.data.agendaItems.push(clone(row));
+  }
+  async updateAgendaItem(id: string, changes: Partial<HubData["agendaItems"][number]>) {
+    merge(this.data.agendaItems, id, changes, "agenda item");
+  }
   async listSettings() {
     return clone(this.data.settings);
   }

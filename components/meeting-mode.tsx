@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { ClipboardList, Heart, Megaphone, Mic, SquareCheck } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ClipboardList, Heart, List, Megaphone, Mic, SquareCheck } from "lucide-react";
 import { Heading } from "@/components/heading";
 import {
   addLiveAction,
@@ -11,6 +11,7 @@ import {
   editLiveAnnouncement,
   editLiveCareNote,
   finishLiveMeeting,
+  saveAgendaNote,
   removeLiveAction,
   removeLiveAnnouncement,
   removeLiveCareNote,
@@ -18,7 +19,8 @@ import {
 } from "@/app/(hub)/meeting/live-actions";
 import { CalendarCheckBoard } from "@/components/calendar-check";
 import { AutoSaveText } from "@/components/auto-save-text";
-import type { ActionItem, Announcement, CalendarCheck, CalendarEvent, CareNote, Meeting, Ministry, StaffMember } from "@/lib/data/types";
+import type { ActionItem, AgendaItem, Announcement, CalendarCheck, CalendarEvent, CareNote, Meeting, Ministry, StaffMember } from "@/lib/data/types";
+import { LIVE_POLL_MS, type LiveMeeting } from "@/lib/domain/meeting-live-view";
 import { AnnouncementFields } from "@/components/announcement-fields";
 import { AnnouncementSpots, spotsLeft } from "@/components/announcement-spots";
 import { ANNOUNCE_CHANNELS, parseChannels } from "@/lib/domain/channels";
@@ -32,6 +34,7 @@ export function MeetingMode({
   initialItems,
   initialAnnouncements,
   initialCareNotes,
+  initialAgenda,
   staff,
   ministries,
   calendarEvents,
@@ -42,6 +45,7 @@ export function MeetingMode({
   initialItems: ActionItem[];
   initialAnnouncements: Announcement[];
   initialCareNotes: CareNote[];
+  initialAgenda: AgendaItem[];
   staff: StaffMember[];
   ministries: Ministry[];
   calendarEvents: CalendarEvent[];
@@ -51,12 +55,38 @@ export function MeetingMode({
   const [items, setItems] = useState(initialItems);
   const [announcements, setAnnouncements] = useState(initialAnnouncements);
   const [careNotes, setCareNotes] = useState(initialCareNotes);
+  const [agenda, setAgenda] = useState(initialAgenda);
   const [careAction, setCareAction] = useState<string>("Call");
   const [formKey, setFormKey] = useState(0);
   const [status, setStatus] = useState(meeting.status);
   const [message, setMessage] = useState("");
   const [saved, setSaved] = useState("");
   const people = staff.filter((person) => person.active);
+
+  useEffect(() => {
+    let stopped = false;
+    async function check() {
+      if (document.visibilityState !== "visible") return;
+      try {
+        const response = await fetch("/api/meeting/live", { cache: "no-store" });
+        const body = (await response.json()) as LiveMeeting | { error: string };
+        if (stopped || "error" in body || body.meeting?.id !== meeting.id) return;
+        const incoming = body.agenda ?? [];
+        setAgenda((current) => {
+          const known = new Set(current.map((item) => item.id));
+          const added = incoming.filter((item) => !known.has(item.id));
+          return added.length ? [...current, ...added.map((item) => ({ ...item, meetingId: meeting.id, created: "" }))] : current;
+        });
+      } catch {
+        // The next check will try again. Notes already on screen stay put.
+      }
+    }
+    const timer = setInterval(check, LIVE_POLL_MS);
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+    };
+  }, [meeting.id]);
 
   async function remember(label: string, ok: boolean, error?: string) {
     if (!ok) {
@@ -78,6 +108,27 @@ export function MeetingMode({
           <span>{meetingWhen(meeting)} · {meetingLabel({ date: meeting.date, status }, parseSheetDate(todayLabel) ?? new Date())}</span>
         </div>
         <p className="hint">Text boxes save as you type. Rows save when you press Enter. The staff can follow along under Meetings, Follow along live.</p>
+      </section>
+
+      <section className="card">
+        <Heading icon={List}>Agenda</Heading>
+        <p className="hint">Items staff sent in. Take notes under each one as you talk through it. New items show up on their own.</p>
+        {agenda.length === 0 ? <p className="empty">None yet.</p> : agenda.map((item) => (
+          <article key={item.id} className="item">
+            <div>
+              <h3>{item.title}</h3>
+              <p className="meta"><span>{item.owner}</span></p>
+              {item.details ? <p className="note">{item.details}</p> : null}
+              <AutoSaveText
+                label={`Notes for ${item.title}`}
+                initial={item.notes}
+                rows={3}
+                save={(notes) => saveAgendaNote(item.id, notes)}
+                onError={(error) => remember("", false, error)}
+              />
+            </div>
+          </article>
+        ))}
       </section>
 
       <section className="card">

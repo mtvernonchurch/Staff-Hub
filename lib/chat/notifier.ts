@@ -15,7 +15,8 @@ import type { ActionItem, Meeting } from "@/lib/data/types";
 export type StaffChatEvent =
   | { type: "action_item.created"; item: ActionItem; actorName: string }
   | { type: "action_item.overdue"; items: ActionItem[] }
-  | { type: "meeting.finished"; meeting: Meeting; actorName: string; recap: string };
+  | { type: "meeting.finished"; meeting: Meeting; actorName: string; recap: string }
+  | { type: "agenda.requested"; meeting: Meeting; when: string };
 
 export interface StaffChatNotifier {
   notify(event: StaffChatEvent): Promise<void>;
