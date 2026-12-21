@@ -249,6 +249,15 @@ A request sits on one person's **Needs you** list (and their Tasks page) at a ti
 
 Requests you sent that someone else is working on show under **Sent by you** until they're done.
 
+
+### Checking requests off
+
+Request lists (Needs you and the others on the Requests page, Home's Needs you, and Requests waiting on you on Tasks) have a one-tap button beside each row you can act on:
+
+- **Done** finishes it and takes it off every list. It's there for whoever has the request (or any admin): general requests, supplies, calendar, maintenance and social posts, straight from New if it's already handled. Graphics can be checked off without the draft review, except a draft that's waiting on the person who asked.
+- **Approve** is there when it's waiting on your yes: a draft ready for your review (a general request or graphics), or time away you approve (which also adds it to the Staff Time Off calendar).
+
+Anything that needs more than one tap, such as a note, declining, or asking for changes, is still on the request's own page.
 ## Office supply orders
 
 Anyone can order office supplies from **Requests → Make a request → Office supplies**. The order goes to the person named in Hub Settings as **Office Supplies Owner** (set it on the Requests page as an admin). That person gets an alert, sees the order under **Needs you**, and moves it to **Ordered** and then **Done**; the person who asked hears about each step. Supply orders live on the Requests tab with `Office supplies` in the Needed column. If no owner is set, orders go to every admin.

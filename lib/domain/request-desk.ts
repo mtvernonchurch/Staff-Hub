@@ -2,9 +2,9 @@ import type { DeskRequest, GraphicsRequest, StaffMember, TimeAway } from "@/lib/
 import { isAdmin } from "@/lib/domain/access";
 import { formatFriendly, isClosedStatus, parseSheetDate } from "@/lib/domain/dates";
 import { awayWaitingOn, decidesAway, isShortNotice } from "@/lib/domain/desk";
-import { graphicsStatusLabel } from "@/lib/domain/graphics-request";
+import { canDecideGraphics, canHandleGraphics, graphicsStatusLabel } from "@/lib/domain/graphics-request";
 import { namesMatch, normalizeEmail } from "@/lib/domain/people";
-import { isCalendarRequest, isMaintenanceRequest, isSocialRequest, isSupplyOrder, routedNeed } from "@/lib/domain/permissions";
+import { allowedRequestStatuses, isCalendarRequest, isMaintenanceRequest, isSocialRequest, isSupplyOrder, routedNeed } from "@/lib/domain/permissions";
 
 /** The general request form. Graphics and social media posts each have their own form. */
 export const GENERAL_REQUEST_CHANNELS = ["Weekly email", "Text message", "Website", "Sunday announcement"] as const;
@@ -29,7 +29,28 @@ export type DeskRow = {
   hasFile: boolean;
   finished: boolean;
   waitingOn: (person: StaffMember) => boolean;
+  /** The one-tap check this person can use on the row: finish it, approve it, or nothing. */
+  quick: (person: StaffMember) => QuickAction | null;
 };
+
+/** One tap from a request list: "done" finishes the request, "approve" approves what's waiting on you. */
+export type QuickAction = "done" | "approve";
+
+/** What a quick check does to a request someone sent (any form but graphics and time away). */
+export function quickForRequest(person: StaffMember, row: DeskRequest): QuickAction | null {
+  const allowed = allowedRequestStatuses(person, row);
+  if (allowed.includes("Approved")) return "approve";
+  if (allowed.includes("Done")) return "done";
+  return null;
+}
+
+/** Graphics: the person who asked approves a draft; whoever handles graphics can check it off as done. */
+export function quickForGraphics(person: StaffMember, row: GraphicsRequest, owner: string): QuickAction | null {
+  const phase = graphicsStatusLabel(row.status);
+  if (phase === "Ready for review") return canDecideGraphics(person, row) ? "approve" : null;
+  if (["Received", "In progress", "Changes requested"].includes(phase) && canHandleGraphics(person, row, owner)) return "done";
+  return null;
+}
 
 export const KIND_LABEL: Record<DeskKind, string> = {
   request: "Email, text, web, or Sunday",
@@ -80,9 +101,10 @@ export function deskRows(
   graphics: GraphicsRequest[],
   away: TimeAway[],
   today: Date,
-  options: { awayApprover?: string } = {},
+  options: { awayApprover?: string; graphicsOwner?: string } = {},
 ): DeskRow[] {
   const approver = options.awayApprover ?? "";
+  const graphicsOwnerName = options.graphicsOwner ?? "";
   const rows: DeskRow[] = [
     ...requests.map((row) => ({
       kind: isSupplyOrder(row)
@@ -106,6 +128,7 @@ export function deskRows(
       hasFile: Boolean(row.file),
       finished: finished(row.status),
       waitingOn: (person: StaffMember) => waitingOnRequest(person, row),
+      quick: (person: StaffMember) => (finished(row.status) ? null : quickForRequest(person, row)),
     })),
     ...graphics.map((row) => ({
       kind: "graphics" as const,
@@ -128,6 +151,7 @@ export function deskRows(
       hasFile: Boolean(row.file),
       finished: row.status === "Approved" || row.status === "Done",
       waitingOn: (person: StaffMember) => waitingOnGraphics(person, row),
+      quick: (person: StaffMember) => quickForGraphics(person, row, graphicsOwnerName),
     })),
     ...away.map((row) => ({
       kind: "away" as const,
@@ -148,6 +172,7 @@ export function deskRows(
       waitingOn: (person: StaffMember) =>
         row.status === "Pending" ? decidesAway(person, row, approver)
         : row.status === "Needs changes" && namesMatch(person.name, row.requestedBy),
+      quick: (person: StaffMember) => (row.status === "Pending" && decidesAway(person, row, approver) ? ("approve" as const) : null),
     })),
   ];
   return rows.sort((a, b) => (parseSheetDate(b.updated)?.getTime() ?? 0) - (parseSheetDate(a.updated)?.getTime() ?? 0));

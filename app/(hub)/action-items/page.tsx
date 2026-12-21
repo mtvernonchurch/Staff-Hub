@@ -8,7 +8,7 @@ import { chicagoToday, isClosedStatus } from "@/lib/domain/dates";
 import { deskRows } from "@/lib/domain/request-desk";
 import { mine, sortActionItems } from "@/lib/domain/view";
 import { requireStaff } from "@/lib/session";
-import { awayApprover } from "@/lib/services/desk";
+import { awayApprover, graphicsOwner } from "@/lib/services/desk";
 
 export const metadata = { title: "Tasks" };
 
@@ -20,7 +20,7 @@ export default async function ActionItemsPage({
   const query = await searchParams;
   const { staff, store } = await requireStaff();
   const today = chicagoToday();
-  const [items, meetings, people, requests, graphics, away, approver] = await Promise.all([
+  const [items, meetings, people, requests, graphics, away, approver, owner] = await Promise.all([
     store.listActionItems(),
     store.listMeetings(),
     store.listStaff(),
@@ -28,6 +28,7 @@ export default async function ActionItemsPage({
     store.listGraphicsRequests(),
     store.listTimeAway(),
     awayApprover({ store }),
+    graphicsOwner({ store }),
   ]);
   const scope = query.scope === "all" ? "all" : "mine";
   const status = query.status === "done" ? "done" : query.status === "all" ? "all" : "open";
@@ -39,7 +40,7 @@ export default async function ActionItemsPage({
   });
   const returnTo = cleanQuery("/action-items", { scope, status });
   // Requests sit on the task list of whoever has them now. Finished requests stay on the Requests page.
-  const openRequests = deskRows(requests, graphics, away, today, { awayApprover: approver }).filter((row) => !row.finished);
+  const openRequests = deskRows(requests, graphics, away, today, { awayApprover: approver, graphicsOwner: owner }).filter((row) => !row.finished);
   const requestRows = status === "done" ? [] : scope === "mine" ? openRequests.filter((row) => row.waitingOn(staff)) : openRequests;
 
   return (
@@ -67,7 +68,7 @@ export default async function ActionItemsPage({
               <Inbox aria-hidden size={16} strokeWidth={2} />
               <span>{scope === "mine" ? "Requests waiting on you" : "Open requests"}</span>
             </h2>
-            <DeskList rows={requestRows} viewer={staff} empty={scope === "mine" ? "No requests are waiting on you." : "No open requests."} />
+            <DeskList rows={requestRows} viewer={staff} empty={scope === "mine" ? "No requests are waiting on you." : "No open requests."} returnTo={returnTo} />
           </section>
         ) : null}
         <details>

@@ -88,7 +88,7 @@ export default async function RequestsPage({
     presentationReviewers(store),
     chosen === "calendar" || chosen === "maintenance" ? loadRooms() : Promise.resolve(null),
   ]);
-  const rows = deskRows(requests, graphics, away, today, { awayApprover: approver });
+  const rows = deskRows(requests, graphics, away, today, { awayApprover: approver, graphicsOwner: owner });
   const todayInput = toInputDate(formatUsDate(today));
   const waiting = rows.filter((row) => row.waitingOn(staff));
   const mine = rows.filter((row) => !row.finished && namesMatch(row.requestedBy, staff.name) && !waiting.includes(row));
@@ -185,16 +185,16 @@ export default async function RequestsPage({
 
       <section className="card" style={{ marginTop: 16 }}>
         <Heading icon={Inbox}>Needs you</Heading>
-        <DeskList rows={waiting} viewer={staff} empty="Nothing is waiting on you." />
+        <DeskList rows={waiting} viewer={staff} empty="Nothing is waiting on you." returnTo="/requests" />
       </section>
       <section className="card" style={{ marginTop: 16 }}>
         <Heading icon={Inbox}>Sent by you</Heading>
         <p className="hint">Waiting on someone else. Each one leaves this list when it&apos;s done.</p>
-        <DeskList rows={mine} viewer={staff} empty="Nothing you sent is still open." />
+        <DeskList rows={mine} viewer={staff} empty="Nothing you sent is still open." returnTo="/requests" />
       </section>
       <section className="card" style={{ marginTop: 16 }}>
         <Heading icon={Inbox}>Everyone else&apos;s open requests</Heading>
-        <DeskList rows={others} viewer={staff} empty="No other open requests." />
+        <DeskList rows={others} viewer={staff} empty="No other open requests." returnTo="/requests" />
       </section>
       <section className="card" style={{ marginTop: 16 }}>
         <Heading icon={Inbox}>Recently finished</Heading>
