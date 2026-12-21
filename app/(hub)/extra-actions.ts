@@ -6,7 +6,7 @@ import { isFrameworkError } from "@/lib/framework";
 import { safeReturnTo, withQuery } from "@/lib/domain/links";
 import { HubError } from "@/lib/hub-error";
 import { acknowledgeStaffPin, createStaffPin, deleteStaffPin, updateStaffPin } from "@/lib/services/pins";
-import { createCalendarRequest, createMaintenanceRequest, createSocialRequest } from "@/lib/services/hub";
+import { createCalendarRequest, createMaintenanceRequest, createSocialRequest, updateRequest } from "@/lib/services/hub";
 import { createEventPlan, updateEventPlan } from "@/lib/services/event-plans";
 import { requestFileFromForm } from "@/lib/graphics/request-file";
 import { deliverGraphicsMessage, deliverGraphicsRequest, graphicsMailReady, graphicsRequestTo } from "@/lib/graphics/deliver";
@@ -15,6 +15,7 @@ import { GRAPHIC_MAX_BYTES, checkRequestFile, isImageType, readGraphic, savePriv
 import { siteUrl } from "@/lib/notify/config";
 import {
   approveGraphicsRequest,
+  finishGraphicsRequest,
   requestGraphicsChanges,
   sendGraphicsForReview,
   startGraphicsWork,
@@ -520,5 +521,33 @@ export async function removeRequestFileAction(formData: FormData) {
     const kind = field(formData, "kind");
     if (!isFileKind(kind)) throw new HubError("That request can't take files.");
     await removeRequestFile({ store, actor: staff }, kind, field(formData, "id"), field(formData, "link"));
+  });
+}
+
+/**
+ * The one-tap check on a request list: finishes the request ("done"), or
+ * approves what's waiting on you ("approve"). It goes back to the same list.
+ */
+export async function quickRequestAction(formData: FormData) {
+  const returnTo = safeReturnTo(formData.get("returnTo"), "/requests");
+  const kind = field(formData, "kind");
+  const action = field(formData, "action");
+  const id = field(formData, "id");
+  await run(returnTo, action === "approve" ? "Approved. It's off your list." : "Marked done. It's off the list.", async () => {
+    const { staff, store } = await requireStaff();
+    const deps = { store, actor: staff };
+    if (action !== "done" && action !== "approve") throw new HubError("That check doesn't do anything.");
+    if (kind === "graphics") {
+      if (action === "done") await finishGraphicsRequest(deps, id);
+      else await approveGraphicsRequest(deps, reviewIo(store), id);
+      return;
+    }
+    if (kind === "away") {
+      if (action !== "approve") throw new HubError("Time away is approved, not marked done.");
+      const result = await decideTimeAway({ ...deps, calendar: timeOffCalendar(store) }, id, "Approved");
+      return calendarNotice("Approved. It's off your list.", result);
+    }
+    if (!["request", "supplies", "calendar", "maintenance", "social"].includes(kind)) throw new HubError("That request can't be checked off here.");
+    await updateRequest(deps, id, { status: action === "approve" ? "Approved" : "Done" });
   });
 }

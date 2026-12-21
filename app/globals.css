@@ -882,3 +882,18 @@ button:disabled { cursor: not-allowed; }
   a { color: #003344; text-decoration: none; }
   @page { margin: 0.6in; }
 }
+
+/* A request row with a one-tap check: Done, or Approve when it's waiting on your yes. */
+.desk-item { display: flex; align-items: center; gap: 10px; border-top: 1px solid var(--line); }
+.desk-item > .meeting-link { flex: 1; min-width: 0; border-top: 0; }
+.desk-check { margin: 0; flex: none; }
+.check-pill {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px;
+  border-radius: 999px; border: 1.5px solid var(--navy); background: white; color: var(--navy);
+  font: inherit; font-weight: 700; font-size: 0.9rem; cursor: pointer;
+}
+.check-pill:hover { background: var(--mint-soft); }
+.check-pill:focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; }
+.check-pill.is-approve { background: var(--navy); color: white; }
+.check-pill.is-approve:hover { background: #0a3d52; }
+.check-pill[aria-busy="true"] { opacity: 0.6; cursor: progress; }

@@ -95,7 +95,8 @@ function routedStatuses(
   if (handler && request.status === "New") {
     if (need === SUPPLY_NEED) next.add("Ordered");
     if (need === MAINTENANCE_NEED || need === SOCIAL_NEED) next.add("In progress");
-    if (need !== SUPPLY_NEED) next.add("Done");
+    // Checking it off as done is always allowed, even an order that was picked up the same day.
+    next.add("Done");
     next.add("Declined");
   }
   if (handler && need === SUPPLY_NEED && request.status === "Ordered") next.add("Done");
@@ -120,6 +121,8 @@ export function allowedRequestStatuses(
   if (handler) {
     if (request.status === "New" || request.status === "Changes requested") {
       next.add("In progress");
+      // A quick request can be checked off as done without a draft review.
+      next.add("Done");
       next.add("Declined");
     }
     if (request.status === "In progress") {

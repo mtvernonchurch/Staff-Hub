@@ -14,6 +14,7 @@ import {
   graphicsFinalSubject,
   graphicsReviewSubject,
   graphicsStamp,
+  graphicsStatusLabel,
   looksLikeImage,
   monthFolderName,
   reviewEmailText,
@@ -95,6 +96,19 @@ export async function startGraphicsWork(deps: Deps, id: string): Promise<Graphic
   await requireHandler(deps, row);
   assertGraphicsProgress(row.status);
   return saveStatus(deps, row, { status: "In progress" });
+}
+
+/**
+ * Checks a graphics request off as done without the draft review, for work
+ * finished outside the Hub or no longer needed. It leaves every list.
+ */
+export async function finishGraphicsRequest(deps: Deps, id: string): Promise<GraphicsRequest> {
+  const row = await load(deps, id);
+  await requireHandler(deps, row);
+  const phase = graphicsStatusLabel(row.status);
+  if (phase === "Ready for review") throw new HubError("This draft is waiting on the person who asked. They approve it or ask for changes.");
+  if (!["Received", "In progress", "Changes requested"].includes(phase)) throw new HubError("This graphics request is already finished.");
+  return saveStatus(deps, row, { status: "Done" });
 }
 
 export async function uploadGraphicsDrafts(deps: Deps, io: GraphicsReviewIo, id: string, files: File[]): Promise<number> {

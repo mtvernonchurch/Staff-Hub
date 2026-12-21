@@ -8,7 +8,7 @@ import { ActionItemForm } from "@/components/records";
 import { SubmitButton } from "@/components/submit-button";
 import { StaffPinBoard } from "@/components/staff-pins";
 import { UpcomingEventsCard } from "@/components/upcoming-events";
-import { StatusChip } from "@/components/status-chip";
+import { DeskList } from "@/components/desk-list";
 import { Empty } from "@/components/ui";
 import { RecentAttendanceCard } from "@/components/recent-attendance";
 import { WorkflowList } from "@/components/workflow-list";
@@ -17,12 +17,12 @@ import { loadBudgetView } from "@/lib/budgets/view";
 import { isAdmin } from "@/lib/domain/access";
 import { addUtcDays, formatFriendly, formatUsDate, isOverdue, parseSheetDate, sameDay } from "@/lib/domain/dates";
 import { normalizeEmail } from "@/lib/domain/people";
-import { KIND_LABEL, deskRows } from "@/lib/domain/request-desk";
+import { deskRows } from "@/lib/domain/request-desk";
 import { announcementsForMeeting, myOpenItems, thisWeekMeeting } from "@/lib/domain/view";
 import type { HubStore, StaffMember } from "@/lib/data/types";
 import { loadHomeCalendar, loadRecentAttendance } from "@/lib/pco/load";
 import { loadMyWorkflows } from "@/lib/workflows/source";
-import { awayApprover } from "@/lib/services/desk";
+import { awayApprover, graphicsOwner } from "@/lib/services/desk";
 
 export function Pending({ title }: { title: string }) {
   return (
@@ -192,14 +192,15 @@ export async function HomeBudgets({ store, actor, today }: { store: HubStore; ac
  * ask for something. Requests of every kind, plus how many tasks are overdue.
  */
 export async function HomeNeedsYou({ store, actor, today }: { store: HubStore; actor: StaffMember; today: Date }) {
-  const [requests, graphics, away, prefs, approver] = await Promise.all([
+  const [requests, graphics, away, prefs, approver, owner] = await Promise.all([
     store.listRequests(),
     store.listGraphicsRequests(),
     store.listTimeAway(),
     store.listNotificationPrefs(),
     awayApprover({ store }),
+    graphicsOwner({ store }),
   ]);
-  const waiting = deskRows(requests, graphics, away, today, { awayApprover: approver }).filter((row) => row.waitingOn(actor));
+  const waiting = deskRows(requests, graphics, away, today, { awayApprover: approver, graphicsOwner: owner }).filter((row) => row.waitingOn(actor));
   const alertsSet = prefs.some((row) => row.email === normalizeEmail(actor.email));
   const shown = waiting.slice(0, 4);
   // The tiles already say how many tasks are open and overdue. This card only shows when a request is waiting on you.
@@ -220,19 +221,7 @@ export async function HomeNeedsYou({ store, actor, today }: { store: HubStore; a
         </h2>
         <Link href="/requests">All requests</Link>
       </div>
-      {shown.map((row) => (
-        <Link key={`${row.kind}-${row.id}`} href={row.href} className="meeting-link desk-row">
-          <span className="desk-row-top">
-            <strong>{row.title}</strong>
-            <StatusChip status={row.status} />
-          </span>
-          <span>
-            {KIND_LABEL[row.kind]} · {row.requestedBy}
-            {row.when ? ` · ${row.when}` : ""}
-            {row.shortNotice ? " · short notice" : ""}
-          </span>
-        </Link>
-      ))}
+      <DeskList rows={shown} viewer={actor} empty="Nothing is waiting on you." returnTo="/" />
       {waiting.length > shown.length ? (
         <Link className="meeting-link" href="/requests">See all {waiting.length} requests waiting on you</Link>
       ) : null}

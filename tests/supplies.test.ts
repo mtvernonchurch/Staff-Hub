@@ -46,7 +46,8 @@ describe("office supply orders", () => {
   it("let the owner mark them Ordered, then Done, and tell the person who asked", async () => {
     const store = new MemoryStore(createSeed());
     const row = await createRequest({ store, actor: blake }, { ...order, channels: ["Office supplies"] });
-    expect(allowedRequestStatuses(frankie, row)).toEqual(["Ordered", "Declined"]);
+    // Done straight from New is allowed, so an order picked up the same day can be checked off.
+    expect(allowedRequestStatuses(frankie, row)).toEqual(["Ordered", "Done", "Declined"]);
     expect(allowedRequestStatuses(blake, row)).toEqual(["Withdrawn"]);
     const { events, notify } = recorder();
     await updateRequest({ store, actor: frankie, notify }, row.id, { status: "Ordered" });
