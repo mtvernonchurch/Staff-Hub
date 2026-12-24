@@ -177,7 +177,7 @@ export default async function GraphicsRequestPage({
 
       <section className="card">
         <h2>Drafts</h2>
-        <p className="hint">Drafts stay with this request. They are not put in the shared graphics folder until someone approves them.</p>
+        <p className="hint">Drafts stay with this request. Approving copies the latest version into Finalized Packages.</p>
         {groups.length === 0 ? <p className="hint">No drafts yet.</p> : null}
         {groups.map(([version, files]) => (
           <div key={version}>
